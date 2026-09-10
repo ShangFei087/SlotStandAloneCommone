@@ -91,67 +91,19 @@ void GenerateARound(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int3
 	GenerationResult_GenerateNormal(info, inst, mxu, betVal, matrixBet, idVec, gameId);
 }
 
-//应用调试模式
+//应用调试模式：按游戏分发，避免公共 while(1) 把 MCU 打死。
 void ApplyDebugMode(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int32_t betVal, int32_t* matrixBet, uint16_t* idVec, GameInstanceId_t gameId)
 {
-	//调试模式
 #ifdef _DebugControlMode
-	if (gDebugControlMode.mode == DCM_PointResData)
+	const GameResultOps_t* ops;
+
+	if (gDebugControlMode.mode != DCM_PointResData) return;
+	if (info == NULL || inst == NULL || mxu == NULL || matrixBet == NULL || idVec == NULL) return;
+
+	ops = GameResultRegistry_Get(gameId);
+	if (ops != NULL && ops->applyDebug != NULL)
 	{
-		while (1)
-		{
-			Matrix_u_reset(mxu);
-			NatureAlg_GenRndMxu(inst->gameConfig.header.normalRollTableId, mxu, inst->gameConfig.header.rowCount);
-#ifdef _IMHERE
-			
-#endif // _IMHERE
-			//全线计算
-			//matrixBet=Matrix_u_computerMatrix_243(mxu, idVec);
-			//有线计算
-			* matrixBet = Matrix_u_computerMatrixById(mxu, idVec, &inst->gameConfig, (uint32_t)gameId, info);
-			
-			if (mxu->resultType == gDebugControlMode.resType)
-			{
-				break;
-			}
-		}
-
-		switch (mxu->resultType)
-		{
-		case RT_Lose:
-		{
-
-		}
-		break;
-		case RT_Win:
-		{
-
-		}
-		break;
-		case RT_FreeWin:
-		{
-			//生成免费局数
-			GenerationResult_GenerateFree(info, betVal, inst, mxu, gameId);
-		}
-		break;
-		case RT_BonusWin:
-		{
-			//生成大奖结果
-			GenerationResult_GenerateBonus(info, betVal, inst, mxu, gameId);
-		}
-		break;
-		case RT_Jackpot:
-		{
-			//生成本地彩金结果
-			GenerationResult_GenerateJackpot(info, betVal, inst, mxu, gameId);
-		}
-		break;
-		default:
-		{
-
-		}
-		break;
-		}
+		ops->applyDebug(info, inst, mxu, betVal, matrixBet, idVec, gameId);
 	}
 #endif
 }
@@ -301,11 +253,11 @@ void GetNormalResult(player_data_item* pUserInfo, int32_t betVal, OutResult_t* o
 		int32_t jpCount = 0;
 		uint8_t jpCandidateType = 0;
 		int32_t jpCandidateTotal = 0;
-
+		int32_t jpMaxCount = inst->gameConfig.header.localJpMaxCount;
 		// 统一在主流程内进行奖池注入与多彩金检测，避免调用方重复或遗漏。
 		LotteryManager_OnPlay(&gLotteryManager, totalPlayScore);
 		{
-			int32_t jpMaxCount = inst->gameConfig.header.localJpMaxCount;
+			
 			if (jpMaxCount <= 0 || jpMaxCount > GAME_Local_JP_MAX)
 			{
 				jpMaxCount = 1;
@@ -313,17 +265,19 @@ void GetNormalResult(player_data_item* pUserInfo, int32_t betVal, OutResult_t* o
 			jpCount = LotteryManager_TryGetLotterys(&gLotteryManager, totalPlayScore, jpTypeList, jpValueList, jpMaxCount);
 		}
 #ifdef _DebugControlMode
+		//调试本地彩金：从指定档位连开到 Mini，再被本游戏 localJpMaxCount 截断
 		if (gDebugControlMode.mode == DCM_PointResData && gDebugControlMode.resType == RT_Jackpot && jpCount <= 0)
 		{
-			int32_t forceJpType = (gDebugControlMode.jpType >= JT_Major && gDebugControlMode.jpType <= JT_Mini) ? gDebugControlMode.jpType : JT_Mini;
-			int32_t forceJpBet = totalPlayScore * 50;
-			if (forceJpBet <= 0)
+			int32_t forceJpType = (gDebugControlMode.jpType >= JT_Major && gDebugControlMode.jpType <= JT_Mini)? gDebugControlMode.jpType: JT_Mini;
+			int32_t typeCount = GAME_Local_JP_MAX - forceJpType; /* Major=3, Minor=2, Mini=1 */
+			int32_t jpbet[] = { 1000, 300, 50 }; /* 对应 Major / Minor / Mini */
+
+			jpCount = (typeCount > jpMaxCount) ? jpMaxCount : typeCount;
+			for (int8_t i = 0; i < jpCount; ++i)
 			{
-				forceJpBet = 1;
+				jpTypeList[i] = forceJpType + i;
+				jpValueList[i] = jpbet[forceJpType + i];
 			}
-			jpTypeList[0] = forceJpType-1;
-			jpValueList[0] = forceJpBet;
-			jpCount = 1;
 		}
 #endif
 		if (jpCount > 0)
@@ -339,7 +293,7 @@ void GetNormalResult(player_data_item* pUserInfo, int32_t betVal, OutResult_t* o
 			ri.nTotalJackpotBet = jpCandidateTotal;
 		}
 
-		
+
 		//生成结果
 		GenerateARound(&ri, inst, &mxu, betVal, &matrixBet, idVec, gameId);
 		//应用调试模式。
@@ -433,19 +387,19 @@ void GetNormalResult(player_data_item* pUserInfo, int32_t betVal, OutResult_t* o
 
 				//应用RoundInfo到outRes
 				ApplyMatrixToOutResByRound(outRes, RT_BonusWin, &ri, &mxu, idVec, gameId); // 写入Bonus输出数据
-				*ret = 3;                                                           
+				*ret = 3;
 			}
 			break;
 			case RT_Jackpot:
 			{
 				int32_t jpTotal = 0;
-				outRes->resType = RT_Jackpot;     
-				outRes->nMatrixBet = ri.nMatrixBet; 
+				outRes->resType = RT_Jackpot;
+				outRes->nMatrixBet = ri.nMatrixBet;
 				outRes->nJPCount = ri.nJPCount;
 
 				ApplyMatrixToOutResByRound(outRes, RT_Jackpot, &ri, &mxu, idVec, gameId);
 				*ret = 4;
-	
+
 				for (int32_t i = 0; i < ri.nJPCount && i < GAME_Local_JP_MAX; ++i)
 				{
 					if (ri.JPBetArray[i] > 0)
@@ -463,7 +417,7 @@ void GetNormalResult(player_data_item* pUserInfo, int32_t betVal, OutResult_t* o
 			}
 
 			outRes->openType = OT_Normal; // 付费局统一标记普通开局
-			g_GameManager.debugInfo.dwWinScore += betVal * (outRes->nMatrixBet + outRes->nTotalFreeBet + outRes->nBonusBet)+ outRes->nTotalJackpotBet; // 累计本局总赢分
+			g_GameManager.debugInfo.dwWinScore += betVal * (outRes->nMatrixBet + outRes->nTotalFreeBet + outRes->nBonusBet) + outRes->nTotalJackpotBet; // 累计本局总赢分
 		}
 	}
 }
@@ -501,13 +455,13 @@ void DLL_GetGameResultById(player_data_item* pUserInfo, int32_t betValue, OutRes
 	}
 
 	//本地彩金
-	if (outRes->nTotalJackpotBet > 0) 
+	if (outRes->nTotalJackpotBet > 0)
 	{
 		g_GameManager.debugInfo.dwJackpotTime++;
 	}
 	g_GameManager.debugInfo.dwFreeGameBetError = inst->freeGameInfo.nRemainFreeBet;
 
-//玩家日志
+	//玩家日志
 #ifdef _WritePlayerLog
 	const char* resTypeNameStrVec[] = { "Lose", "Win", "FreeGame", "BonusGame", "Jackpot", "JackpotOnline" };
 	const char* optTypeNameStrVec[] = { "Normal", "Give" };
@@ -520,7 +474,7 @@ void DLL_GetGameResultById(player_data_item* pUserInfo, int32_t betValue, OutRes
 	{
 		resTypeStr = resTypeNameStrVec[outRes->resType];
 	}
-	if ((int32_t)outRes->openType >= 0 && (size_t)outRes->openType < optTypeCount) 
+	if ((int32_t)outRes->openType >= 0 && (size_t)outRes->openType < optTypeCount)
 	{
 		optTypeStr = optTypeNameStrVec[outRes->openType];
 	}
@@ -547,11 +501,11 @@ void DLL_GetGameResultById(player_data_item* pUserInfo, int32_t betValue, OutRes
 
 	if (outRes->openType == OT_Give)
 	{
-		
+
 	}
 
-	if (outRes->resType == RT_FreeWin) 
-	 {
+	if (outRes->resType == RT_FreeWin)
+	{
 		//sprintf(freeStr, " 免费次数:%d", outRes->nTotalFreeTime);
 		append_format(resString, sizeof(resString), &resUsed, " nTotalFreeTime:%d", outRes->nTotalFreeTime);
 
@@ -570,24 +524,22 @@ void DLL_GetGameResultById(player_data_item* pUserInfo, int32_t betValue, OutRes
 	int64_t expScore = (int64_t)pUserInfo->Wins + ((int64_t)betValue * (int64_t)outRes->nMatrixBet);
 	append_format(finalString, sizeof(finalString), &finalUsed, "totalscore:%lld expectation:%lld %s",
 		(long long)pUserInfo->Wins, (long long)expScore, resString);
-
-
 	QS_LOG("\r\n%s", finalString);
+#endif
+
 #ifdef _WritePlayerData
 	int8_t* jsonStr = OutResToJsonnById(outRes, gameId);
 	if (jsonStr != NULL)
 	{
-		QS_LOG("%s\n", jsonStr);
+		QS_LOG("\n%s\n", jsonStr);
 		free(jsonStr);
 	}
 	else
 	{
-		QS_LOG("{\"err\":\"OutResToJsonnById failed\"}\n");
+		QS_LOG("{\"err\":\"OutResToJsonnById failed\"}");
 	}
 
 	QS_LOG("\r\n-----------------\n");
-#endif
-
 #endif
 }
 

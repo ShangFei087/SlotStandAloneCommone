@@ -94,10 +94,10 @@ int32_t main(int32_t argc, char *argv[])
 	//debugMode.resType = RT_Win;
 	//debugMode.resType = RT_Lose;
 	//debugMode.resType = RT_FreeWin;
-	//debugMode.resType = RT_BonusWin;
+    //debugMode.resType = RT_BonusWin;
     debugMode.resType = RT_Jackpot;
-    //debugMode.jpType = JT_Major;
-    //debugMode.bonusType =0;
+    debugMode.jpType = JT_Minor;
+    //debugMode.bonusType =3;
 	debugMode.mode = DCM_PointResData;
     debugMode.mode = DCM_Normal;
     DLL_SetControlDebugMode(&debugMode);
@@ -155,7 +155,7 @@ int32_t main(int32_t argc, char *argv[])
 
     int32_t ret = 0;
     uint32_t TotalWin = 0;
-#define _TestTime 300000
+#define _TestTime 100000
     while (totalTime < _TestTime)
     {
         totalTime++;
@@ -223,7 +223,7 @@ int32_t main(int32_t argc, char *argv[])
 
             int32_t res[150] = { 0 }; //250个以下的int32_t
             //输出游戏结果到Senv
-            DLL_OutResToSenvById(&outres, res, gameId);
+            //DLL_OutResToSenvById(&outres, res, gameId);
             //QS_LOG("\n", res);
         }
 

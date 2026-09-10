@@ -42,9 +42,10 @@ uint8_t Matrix_u_getTypeNum(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, 
 void Matrix_u_reset(Matrix_u* pMatrix); // 清空盘面并重置为输局状态
 void Matrix_u_copy(Matrix_u* pDest, Matrix_u* pSrc); // 复制整盘矩阵（含结果类型）
 void Matrix_u_insertCol(Matrix_u* pMatrix, uint8_t type, uint8_t col); // 在指定列整列写入同一图标
-void Matrix_u_insertSymbol(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t type, uint8_t num); // 随机不重复位置插入 num 个指定图标
-void Matrix_u_insertScatter(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t num); // 随机插入 num 个 Scatter
-void Matrix_u_insertBonus(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t num); // 随机插入 num 个 Bonus
+void Matrix_u_insertSymbolEx(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t type, uint8_t num, uint8_t skipExisting);
+void Matrix_u_insertSymbol(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t type, uint8_t num); // 随机不重复位置插入，可覆盖已有同类图标
+void Matrix_u_insertScatter(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t num); // 随机插入 Scatter，不覆盖已有 Scatter
+void Matrix_u_insertBonus(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t num); // 随机插入 Bonus，不覆盖已有 Bonus
 void Matrix_u_GenerateAnyResult(Matrix_u* pMatrix, uint8_t hasWild, uint8_t hasScatter, uint8_t hasBonus); // 按开关生成任意合法盘面（可含 Wild/Scatter/Bonus）
 void Matrix_u_GenerateLooseResult(Matrix_u* pMatrix, uint8_t hasWild, uint8_t hasScatter, uint8_t hasBonus, uint8_t hasBoost); // 按开关生成输局盘面（可附带特殊图标约束）
 

@@ -179,8 +179,11 @@ void RtpBucketReport_OnRound(int32_t betValue, int32_t lineCount, const OutResul
 	}
 	case RT_Jackpot:
 	{
+		/* JP 局实拿 = 彩金池 + 局内 Bonus（与 paidJackpot + paidJackpotBonus 对齐） */
 		int32_t jpType = PickPrimaryJpType(outRes);
 		uint64_t win = (uint64_t)outRes->nTotalJackpotBet;
+		if (outRes->nBonusBet > 0)
+			win += (uint64_t)betValue * (uint64_t)outRes->nBonusBet;
 		if (jpType < JT_Major || jpType > JT_Mini) jpType = JT_Mini;
 		Bucket_Add(&gJackpot[jpType], totalBet, win);
 		AttributeTriggerMatrixToNormal(betValue, invLine, outRes);

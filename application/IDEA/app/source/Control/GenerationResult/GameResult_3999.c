@@ -217,3 +217,14 @@ void GameResult_3999_OutResToSenv(OutResult_t* outRes, GameInstance_t* inst, int
 	//res[pos++] = (int32_t)outRes->JPTypeArray[0];
 
 }
+
+#ifdef _DebugControlMode
+void GameResult_3999_ApplyDebugMode(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int32_t betVal, int32_t* matrixBet, uint16_t* idVec, GameInstanceId_t gameId)
+{
+	if (inst == NULL) return;
+	/* 默认触发：3 Scatter=免费，3 Bonus=大奖 */
+	GameResult_DebugApplyFeature(info, inst, mxu, betVal, matrixBet, idVec, gameId,
+		inst->gameConfig.header.Scatter, 3,
+		inst->gameConfig.header.Bonus, 3);
+}
+#endif

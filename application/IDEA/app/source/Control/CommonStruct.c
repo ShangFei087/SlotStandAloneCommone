@@ -147,27 +147,47 @@ void Matrix_u_insertCol(Matrix_u* pMatrix, uint8_t type, uint8_t col)
         pMatrix->dataArray[index] = type;
     }
 }
-void Matrix_u_insertSymbol(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t type, uint8_t num)
+void Matrix_u_insertSymbolEx(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t type, uint8_t num, uint8_t skipExisting)
 {
-    uint8_t dataArray[15] = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14};
-    uint8_t  PosVec[15];
-    uint8_t  PosSize = 15;
-    // 复制原始数组
-    for (uint8_t i = 0; i < PosSize; i++)
-    {
-        PosVec[i] = dataArray[i];
-    }
-
+    uint8_t PosVec[GE_WheelChessMaxNum];
+    uint8_t PosSize = 0;
+    uint8_t cells = slotgameconfig.header.wheelChessNum;
+    uint8_t i;
     uint8_t randNum = 0;
     uint8_t randPos = 0;
-    for (uint8_t i = 0; i < num; ++i)
+
+    if (pMatrix == NULL || num == 0)
     {
-        // 随机选择一个位置索引
-        randNum = JRandFrom(0, PosSize - 1);
-        // 获取实际的列位置
+        return;
+    }
+    if (cells > GE_WheelChessMaxNum)
+    {
+        cells = GE_WheelChessMaxNum;
+    }
+
+    for (i = 0; i < cells; ++i)
+    {
+        if (skipExisting && pMatrix->dataArray[i] == type)
+        {
+            continue;
+        }
+        PosVec[PosSize++] = i;
+    }
+
+    if (PosSize == 0)
+    {
+        return;
+    }
+    if (num > PosSize)
+    {
+        num = PosSize;
+    }
+
+    for (i = 0; i < num; ++i)
+    {
+        randNum = (uint8_t)JRandFrom(0, PosSize - 1);
         randPos = PosVec[randNum];
         pMatrix->dataArray[randPos] = type;
-        // 从数组中删除已使用的位置
         for (int j = randNum; j < PosSize - 1; j++)
         {
             PosVec[j] = PosVec[j + 1];
@@ -175,13 +195,18 @@ void Matrix_u_insertSymbol(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, u
         PosSize--;
     }
 }
+
+void Matrix_u_insertSymbol(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t type, uint8_t num)
+{
+    Matrix_u_insertSymbolEx(pMatrix, slotgameconfig, type, num, 0);
+}
 void Matrix_u_insertScatter(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t num)
 {
     if (pMatrix == NULL || num == 0)
     {
         return;
     }
-    Matrix_u_insertSymbol(pMatrix, slotgameconfig, slotgameconfig.header.Scatter, num);
+    Matrix_u_insertSymbolEx(pMatrix, slotgameconfig, slotgameconfig.header.Scatter, num, 1);
 }
 void Matrix_u_insertBonus(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t num)
 {
@@ -189,7 +214,7 @@ void Matrix_u_insertBonus(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, ui
     {
         return;
     }
-    Matrix_u_insertSymbol(pMatrix, slotgameconfig, slotgameconfig.header.Bonus, num);
+    Matrix_u_insertSymbolEx(pMatrix, slotgameconfig, slotgameconfig.header.Bonus, num, 1);
 }
 //243
 

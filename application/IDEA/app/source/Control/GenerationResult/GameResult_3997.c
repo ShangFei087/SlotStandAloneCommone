@@ -97,6 +97,13 @@ void GameResult_3997_GenBonus(RoundInfo_t* info, int32_t betVal, GameInstance_t*
 {
 	if (info == NULL) return;
 
+	info->nBonusBet = 0;
+	info->nBonusType = 0;
+	for (int8_t i = 0; i < GE_WheelChessMaxNum; ++i)
+	{
+		info->BonusData[i] = 0;
+	}
+
 	int dataArray[GE_WheelChess3x5Num] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 };
 	uint8_t PosVec[GE_WheelChess3x5Num];
 	uint8_t PosSize = inst->gameConfig.header.wheelChessNum;
@@ -115,7 +122,7 @@ void GameResult_3997_GenBonus(RoundInfo_t* info, int32_t betVal, GameInstance_t*
 	{
 		if (bonusMxu->dataArray[i] == inst->gameConfig.header.Bonus)
 		{
-			uint16_t score = JRandFrom(15, 40) * inst->gameConfig.header.lineCount;
+			uint16_t score = JRandFrom(15, 40) * inst->gameConfig.header.lineCount ;
 			info->BonusData[i] = 1000 + score;
 			info->nBonusBet += score;
 
@@ -149,7 +156,7 @@ void GameResult_3997_GenBonus(RoundInfo_t* info, int32_t betVal, GameInstance_t*
 		randNum = JRandFrom(0, PosSize - 1);
 		// 获取该索引对应的实际落点位置
 		randPos = PosVec[randNum];
-		uint16_t score = JRandFrom(15, 40) * inst->gameConfig.header.lineCount;
+		uint16_t score = JRandFrom(15, 40) * inst->gameConfig.header.lineCount ;
 		info->BonusData[randPos] = 1000 + score;
 		info->nBonusBet += score;
 
@@ -165,6 +172,13 @@ void GameResult_3997_GenBonus(RoundInfo_t* info, int32_t betVal, GameInstance_t*
 void GameResult_3997_GenJackpot(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* jackpotMxu, GameInstanceId_t gameId)
 {
 	if (info == NULL) return;
+
+	info->nBonusBet = 0;
+	info->nBonusType = 0;
+	for (int8_t i = 0; i < GE_WheelChessMaxNum; ++i)
+	{
+		info->BonusData[i] = 0;
+	}
 
 	int dataArray[GE_WheelChess3x5Num] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 };
 	uint8_t PosVec[GE_WheelChess3x5Num];
@@ -184,7 +198,7 @@ void GameResult_3997_GenJackpot(RoundInfo_t* info, int32_t betVal, GameInstance_
 	{
 		if (jackpotMxu->dataArray[i] == inst->gameConfig.header.Bonus)
 		{
-			uint16_t score = JRandFrom(10, 20) * inst->gameConfig.header.lineCount;
+			uint16_t score = JRandFrom(10, 20) * inst->gameConfig.header.lineCount ;
 			info->BonusData[i] = 1000 + score;
 			info->nBonusBet += score;
 
@@ -246,7 +260,7 @@ void GameResult_3997_GenJackpot(RoundInfo_t* info, int32_t betVal, GameInstance_
 		randNum = JRandFrom(0, PosSize - 1);
 		// 获取该索引对应的实际落点位置
 		randPos = PosVec[randNum];
-		uint16_t score = JRandFrom(10, 20) * inst->gameConfig.header.lineCount;
+		uint16_t score = JRandFrom(10, 20) * inst->gameConfig.header.lineCount ;
 		info->BonusData[randPos] = 1000 + score;
 		info->nBonusBet += score;
 
@@ -502,3 +516,111 @@ void GameResult_3997_OutResToSenv(OutResult_t* outRes, GameInstance_t* inst, int
 		res[pos++] = outRes->nTotalJackpotBet;
 	}
 }
+
+#ifdef _DebugControlMode
+void GameResult_3997_ApplyDebugMode(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int32_t betVal, int32_t* matrixBet, uint16_t* idVec, GameInstanceId_t gameId)
+{
+	if (inst == NULL) return;
+	int32_t i;
+	uint8_t want;
+	uint8_t need;
+	uint8_t have;
+	uint8_t add;
+	want = gDebugControlMode.resType;
+	if (want != RT_Jackpot)
+	{
+		GameResult_DebugClearJp(info);
+	}
+
+	switch (want)
+	{
+	case RT_Win:
+	{
+		for (i = 0; i < DEBUG_WINLOSE_MAX_TRY; ++i)
+		{
+			RoundInfo_t_ResetexceptJp(info);
+			GameResult_DebugClearJp(info);
+			Matrix_u_reset(mxu);
+			NatureAlg_GenRndMxu(inst->gameConfig.header.normalRollTableId, mxu, inst->gameConfig.header.rowCount);
+			*matrixBet = Matrix_u_computerMatrixById(mxu, idVec, &inst->gameConfig, (uint32_t)gameId, info);
+			if (mxu->resultType == want)
+			{
+				return;
+			}
+		}
+		GenerationResult_GenerateLose(inst, mxu, idVec, gameId);
+		*matrixBet = 0;
+	}
+	break;
+	case RT_Lose:
+	{
+		for (i = 0; i < DEBUG_WINLOSE_MAX_TRY; ++i)
+		{
+			RoundInfo_t_ResetexceptJp(info);
+			GameResult_DebugClearJp(info);
+			Matrix_u_reset(mxu);
+			NatureAlg_GenRndMxu(inst->gameConfig.header.normalRollTableId, mxu, inst->gameConfig.header.rowCount);
+			*matrixBet = Matrix_u_computerMatrixById(mxu, idVec, &inst->gameConfig, (uint32_t)gameId, info);
+			if (mxu->resultType == want)
+			{
+				return;
+			}
+		}
+		GenerationResult_GenerateLose(inst, mxu, idVec, gameId);
+		*matrixBet = 0;
+	}
+	break;
+	case RT_FreeWin:
+	{
+		RoundInfo_t_ResetexceptJp(info);
+		Matrix_u_reset(mxu);
+		NatureAlg_GenRndMxu(inst->gameConfig.header.normalRollTableId, mxu, inst->gameConfig.header.rowCount);
+		have = Matrix_u_getTypeNum(mxu, inst->gameConfig, inst->gameConfig.header.Scatter);
+		need = 3;
+		if (have < need)
+		{
+			add = (uint8_t)(need - have);
+			Matrix_u_insertScatter(mxu, inst->gameConfig, add);
+		}
+		*matrixBet = Matrix_u_computerMatrixById(mxu, idVec, &inst->gameConfig, (uint32_t)gameId, info);
+		mxu->resultType = want;
+		GenerationResult_GenerateFree(info, betVal, inst, mxu, gameId);
+	}
+	break;
+	case RT_BonusWin:
+	{
+		RoundInfo_t_ResetexceptJp(info);
+		Matrix_u_reset(mxu);
+		NatureAlg_GenRndMxu(inst->gameConfig.header.normalRollTableId, mxu, inst->gameConfig.header.rowCount);
+		have = Matrix_u_getTypeNum(mxu, inst->gameConfig, inst->gameConfig.header.Bonus);
+		need = 6;
+		if (have < need)
+		{
+			add = (uint8_t)(need - have);
+			Matrix_u_insertBonus(mxu, inst->gameConfig, add);
+		}
+		*matrixBet = Matrix_u_computerMatrixById(mxu, idVec, &inst->gameConfig, (uint32_t)gameId, info);
+		mxu->resultType = want;
+		GenerationResult_GenerateBonus(info, betVal, inst, mxu, gameId);
+	}
+	break;
+	case RT_Jackpot:
+	{
+		RoundInfo_t_ResetexceptJp(info);
+		Matrix_u_reset(mxu);
+		NatureAlg_GenRndMxu(inst->gameConfig.header.normalRollTableId, mxu, inst->gameConfig.header.rowCount);
+		have = Matrix_u_getTypeNum(mxu, inst->gameConfig, inst->gameConfig.header.Bonus);
+		need = 6;
+		if (have < need)
+		{
+			add = (uint8_t)(need - have);
+			Matrix_u_insertBonus(mxu, inst->gameConfig, add);
+		}
+		*matrixBet = Matrix_u_computerMatrixById(mxu, idVec, &inst->gameConfig, (uint32_t)gameId, info);
+		mxu->resultType = want;
+		GenerationResult_GenerateJackpot(info, betVal, inst, mxu, gameId);
+	}
+	break;
+	}
+}
+#endif

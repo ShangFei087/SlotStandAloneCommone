@@ -65,7 +65,7 @@ void GameConfigRegistry_InitDefaults()
     tempConfig.header.Bonus = 11;
     tempConfig.header.normalRollTableId = 0;
     tempConfig.header.freeRollTableId = 1;
-    tempConfig.header.localJpMaxCount = 1;
+    tempConfig.header.localJpMaxCount = 3;
     if (!RegisterGameWithConfig("CaiFuZhiMen_3999", 3999, &tempConfig))
     {
         return 0;
@@ -89,7 +89,7 @@ void GameConfigRegistry_InitDefaults()
     tempConfig.header.freeGameMax = 6;
     tempConfig.header.Wild = 8;
     tempConfig.header.Bonus = 9;
-    tempConfig.header.Scatter = 10;
+    tempConfig.header.Scatter = 9;
     tempConfig.header.normalRollTableId = 2;
     tempConfig.header.freeRollTableId = 3;
     tempConfig.header.localJpMaxCount = 1;
