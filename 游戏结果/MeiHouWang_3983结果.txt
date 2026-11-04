@@ -1,0 +1,124 @@
+【调试】
+	//debugStr内容如下{"Mode":0,"ResultType":1}
+	//Mode：0:DCM_Normal    1：DCM_PointResData
+	//ResultType:  0:RT_Lose  1:RT_Win  2:RT_FreeWin  3:RT_BonusWin  4:RT_Jackpot
+	
+【普通中奖】
+{"OpenType":0,"ResultType":1,"IDVec":[403,2508],"Matrix":[3,1,8,4,2,0,6,8,5,7,2,4,8,9,1],"TotalBet":1020}
+-IDVec：万千位是线号（从 0 起），百位是连中个数，十个位是图标 ID。
+-OpenType：0 普通开奖，1 赠送。
+-ResultType：0 输，1 盈，2 免费，3 蟠桃园，4 彩金。
+-Matrix：3 行 5 列共 15 格。先行从左到右，再从上到下。
+-TotalBet：本局线奖倍数。
+
+【免费游戏】
+{"OpenType":0,"ResultType":2,"IDVec":[],"Matrix":[10,4,2,1,10,3,6,0,5,8,10,7,1,4,2],"TotalFreeBet":860,"TotalFreeTime":10,"FreeBetArray":[0,120,0,40,200,0,80,0,300,120],"TotalBet":0}。
+-FreeBetArray：每一转的线奖倍数，长度等于 TotalFreeTime。
+-TotalFreeBet：10 转线奖合计。
+-Matrix：触发盘。
+
+【赠送局】
+{"OpenType":1,"ResultType":1,"IDVec":[2508],"Matrix":[1,0,4,2,6,3,9,5,1,8,0,9,7,4,2],"TotalBet":1000}
+-TotalBet：的线奖倍数。
+
+【Bonus游戏】
+{"OpenType":0,"ResultType":3,"IDVec":[],"Matrix":[11,2,4,11,1,0,6,3,5,8,11,7,1,4,2],"BonusBet":425,"BonusData":[10010,0,0,0,10105,0,0,0,10202,0,0,0,0,0,0],"TotalBet":0}
+
+-BonusData：万位是种类，千百位是锁定轮次，十个位是倍数。
+	1 奖金，例如 10010 = 触发盘带入，倍 10。
+	2 倍数图标。结算后它自己也会变成一格奖金，万位仍保持 2。	
+-BonusBet：各奖金格分数之和。
+
+【彩金游戏】
+{"OpenType":0,"ResultType":4,"IDVec":[],"Matrix":[11,5,2,11,6,0,3,1,4,8,11,7,2,0,4],"BonusBet":250,"BonusData":[10010,0,0,0,0,0,30201,0,0,0,0,0,0,0,0],"JPCount":1,"JPTypeArray":[1],"JPBetArray":[901],"TotalJackpotBet":901,"TotalBet":0}
+-BonusData 万位 3 表示彩金。30201 = 第 2 轮落下，十个位 1 是 Minor。
+-彩金类型：0 Major，1 Minor，2 Mini。
+-JPCount：彩金个数。
+
+//赔率。
+int gBetArray[12][4] = {
+	{0, 2, 5, 20}, //0 J
+	{0, 3, 10, 40}, //1 Q
+	{0, 5, 15, 60}, //2 K
+	{0, 7, 20, 100}, //3 A
+	{0, 10, 30, 160}, //4 猴儿酒
+	{0, 15, 40, 200}, //5 仙丹
+	{0, 20, 80, 400}, //6 筋斗云
+	{0, 30, 100, 600}, //7 帅旗
+	{0, 50, 200, 1000}, //8 齐天大圣
+	{0, 0, 0, 0}, //9 Wild
+	{0, 0, 0, 0}, //10 Scatter
+	{0, 0, 0, 0}, //11 Bonus
+};
+
+	CT_Wild = 9,				//万能牌。免费转里第 2～5 列出现后整列变 Wild
+	CT_Scater = 10,				//3 个及以上进免费，固定 10 次
+	CT_Bonus = 11,				//3 个及以上Bonus游戏
+	线数 = 25
+
+void OutResToSenv_Common(OutResult_t* outRes, GameInstance_t* inst, int32_t* res, GameInstanceId_t gameId)
+{
+	int32_t pos = 0;
+	uint8_t wheelChessNum = inst->gameConfig.header.wheelChessNum;
+	uint8_t bonusDataNum = (gameId == 3990) ? (uint8_t)GE_BonusDataMaxNum : wheelChessNum; // 3983 走 15 格
+
+	res[pos++] = (int32_t)gameId;						// ret
+	res[pos++] = (int32_t)outRes->openType;				// OpenType
+	res[pos++] = (int32_t)outRes->resType;				// ResultType
+	res[pos++] = outRes->matrix.idVecSize;				// lineNum
+	res[pos++] = outRes->nMatrixBet;					// TotalBet
+	res[pos++] = wheelChessNum;							// MatrixLength
+	// IDVec
+	for (int32_t i = 0; i < outRes->matrix.idVecSize; i++)
+	{
+		res[pos++] = outRes->IDVec[i];
+	}
+	//Matrix
+	for (int32_t i = 0; i < wheelChessNum; i++)
+	{
+		res[pos++] = outRes->matrix.dataArray[i];
+	}
+
+	if (outRes->resType == RT_FreeWin)
+	{
+		res[pos++] = outRes->nTotalFreeTime;			// nTotalFreeTime
+		res[pos++] = outRes->nTotalFreeBet;				// nTotalFreeBet
+		for (int32_t i = 0; i < outRes->nTotalFreeTime; i++)
+		{
+			res[pos++] = outRes->FreeBetArray[i];
+		}
+	}
+
+	if (outRes->openType == OT_Give)
+	{
+		// 当前不输出 WildPosArray
+	}
+
+	if (outRes->resType == RT_BonusWin)
+	{
+		res[pos++] = outRes->nBonusBet;					// nBonusBet。没有 BonusType
+		for (int32_t i = 0; i < bonusDataNum; i++)
+		{
+			res[pos++] = outRes->BonusData[i];
+		}
+	}
+
+	if (outRes->resType == RT_Jackpot)
+	{
+		res[pos++] = outRes->nBonusBet;
+		for (int32_t i = 0; i < bonusDataNum; i++)
+		{
+			res[pos++] = outRes->BonusData[i];
+		}
+		res[pos++] = outRes->nJPCount;
+		for (int32_t i = 0; i < GAME_Local_JP_MAX; ++i)	// 固定 3 个
+		{
+			res[pos++] = outRes->JPTypeArray[i];
+		}
+		for (int32_t i = 0; i < GAME_Local_JP_MAX; ++i)
+		{
+			res[pos++] = outRes->JPBetArray[i];
+		}
+		res[pos++] = outRes->nTotalJackpotBet;
+	}
+}

@@ -94,64 +94,15 @@ void GenerateARound(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int3
 //应用调试模式
 void ApplyDebugMode(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int32_t betVal, int32_t* matrixBet, uint16_t* idVec, GameInstanceId_t gameId)
 {
-	//调试模式
 #ifdef _DebugControlMode
-	if (gDebugControlMode.mode == DCM_PointResData)
+	const GameResultOps_t* ops;
+
+	if (gDebugControlMode.mode != DCM_PointResData) return;
+
+	ops = GameResultRegistry_Get(gameId);
+	if (ops != NULL && ops->applyDebug != NULL)
 	{
-		while (1)
-		{
-			Matrix_u_reset(mxu);
-			NatureAlg_GenRndMxu(inst->gameConfig.header.normalRollTableId, mxu, inst->gameConfig.header.rowCount);
-#ifdef _IMHERE
-			
-#endif // _IMHERE
-			//全线计算
-			//matrixBet=Matrix_u_computerMatrix_243(mxu, idVec);
-			//有线计算
-			* matrixBet = Matrix_u_computerMatrixById(mxu, idVec, &inst->gameConfig, (uint32_t)gameId, info);
-			
-			if (mxu->resultType == gDebugControlMode.resType)
-			{
-				break;
-			}
-		}
-
-		switch (mxu->resultType)
-		{
-		case RT_Lose:
-		{
-
-		}
-		break;
-		case RT_Win:
-		{
-
-		}
-		break;
-		case RT_FreeWin:
-		{
-			//生成免费局数
-			GenerationResult_GenerateFree(info, betVal, inst, mxu, gameId);
-		}
-		break;
-		case RT_BonusWin:
-		{
-			//生成大奖结果
-			GenerationResult_GenerateBonus(info, betVal, inst, mxu, gameId);
-		}
-		break;
-		case RT_Jackpot:
-		{
-			//生成本地彩金结果
-			GenerationResult_GenerateJackpot(info, betVal, inst, mxu, gameId);
-		}
-		break;
-		default:
-		{
-
-		}
-		break;
-		}
+		ops->applyDebug(info, inst, mxu, betVal, matrixBet, idVec, gameId);
 	}
 #endif
 }
@@ -280,8 +231,11 @@ void GetNormalResult(player_data_item* pUserInfo, int32_t betVal, OutResult_t* o
 		outRes->openType = OT_Give;
 		*ret = 5;
 
-		/* 每局赠送结束后更新游标/剩余倍数并落盘，断电后可从下一局 nCurFreeIdx 继续 */
-		FreeGamePersist_Save(inst);
+		/* 含最后一局：先落盘等 20102 确认，避免回包丢失后游标超前 */
+		if (freegame_persist_has_snapshot(&inst->freeGameInfo))
+		{
+			FreeGamePersist_Save(inst);
+		}
 
 		return;
 	}
@@ -419,6 +373,10 @@ void GetNormalResult(player_data_item* pUserInfo, int32_t betVal, OutResult_t* o
 				inst->freeGameInfo.nTotalFreeTime = ri.nFreeNum;              // 记录免费总次数
 				inst->freeGameInfo.nRemainFreeBet = ri.nFreeBet;              // 记录剩余免费总倍数
 				inst->freeGameInfo.nFreeTotalWin = (uint16_t)ri.nFreeBet;     // 记录免费总赢分（16位存储）
+				inst->freeGameInfo.nMatrixBet = ri.nMatrixBet;                // 触发局线奖，等免费结束再入账
+				inst->freeGameInfo.triggerAcked = 0;                          // 等 20102 确认后再进赠送
+				Matrix_u_copy(&inst->freeGameInfo.triggerMxu, &mxu);
+				memcpy(inst->freeGameInfo.triggerIDVec, idVec, sizeof(inst->freeGameInfo.triggerIDVec));
 				//应用RoundInfo到outRes
 				ApplyMatrixToOutResByRound(outRes, RT_FreeWin, &ri, &mxu, idVec, gameId); // 写入免费触发输出
 				*ret = 2;                                                          // 返回免费触发编码
@@ -570,24 +528,22 @@ void DLL_GetGameResultById(player_data_item* pUserInfo, int32_t betValue, OutRes
 	int64_t expScore = (int64_t)pUserInfo->Wins + ((int64_t)betValue * (int64_t)outRes->nMatrixBet);
 	append_format(finalString, sizeof(finalString), &finalUsed, "totalscore:%lld expectation:%lld %s",
 		(long long)pUserInfo->Wins, (long long)expScore, resString);
-
-
 	QS_LOG("\r\n%s", finalString);
+#endif
+
 #ifdef _WritePlayerData
 	int8_t* jsonStr = OutResToJsonnById(outRes, gameId);
 	if (jsonStr != NULL)
 	{
-		QS_LOG("%s\n", jsonStr);
+		QS_LOG("\n%s\n", jsonStr);
 		free(jsonStr);
 	}
 	else
 	{
-		QS_LOG("{\"err\":\"OutResToJsonnById failed\"}\n");
+		QS_LOG("{\"err\":\"OutResToJsonnById failed\"}");
 	}
 
 	QS_LOG("\r\n-----------------\n");
-#endif
-
 #endif
 }
 

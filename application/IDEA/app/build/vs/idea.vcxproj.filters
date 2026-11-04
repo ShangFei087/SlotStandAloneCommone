@@ -209,7 +209,13 @@
     <ClCompile Include="..\..\source\Control\TableControl.c">
       <Filter>源文件\source\Control</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\source\Control\GenerationResult\GameResult_1700.c">
+    <ClCompile Include="..\..\source\Control\GenerationResult\GameResult_3983.c">
+      <Filter>源文件\source\Control\GenerationResult</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\source\Control\GenerationResult\GameResult_3990.c">
+      <Filter>源文件\source\Control\GenerationResult</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\source\Control\GenerationResult\GameResult_3992.c">
       <Filter>源文件\source\Control\GenerationResult</Filter>
     </ClCompile>
     <ClCompile Include="..\..\source\Control\GenerationResult\GameResultRegistry.c">
@@ -218,7 +224,13 @@
     <ClCompile Include="..\..\source\Control\Matrix\Matrix_u_TriggersById.c">
       <Filter>源文件\source\Control\Matrix</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\source\Control\Matrix\MatrixApplyTriggers_1700.c">
+    <ClCompile Include="..\..\source\Control\Matrix\MatrixApplyTriggers_3983.c">
+      <Filter>源文件\source\Control\Matrix</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\source\Control\Matrix\MatrixApplyTriggers_3990.c">
+      <Filter>源文件\source\Control\Matrix</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\source\Control\Matrix\MatrixApplyTriggers_3992.c">
       <Filter>源文件\source\Control\Matrix</Filter>
     </ClCompile>
     <ClCompile Include="..\..\source\Control\RtpConfig.c">
@@ -242,29 +254,11 @@
     <ClCompile Include="..\..\source\Control\LotteryManager.c">
       <Filter>源文件\source\Control\Manager</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\source\Control\GenerationResult\GameResult_3993.c">
-      <Filter>源文件\source\Control\GenerationResult</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\source\Control\GenerationResult\GameResult_3995.c">
-      <Filter>源文件\source\Control\GenerationResult</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\source\Control\Matrix\MatrixApplyTriggers_3993.c">
-      <Filter>源文件\source\Control\Matrix</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\source\Control\Matrix\MatrixApplyTriggers_3995.c">
-      <Filter>源文件\source\Control\Matrix</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\source\Control\LotteryPersistManager.c">
       <Filter>源文件\source\Control\Manager</Filter>
     </ClCompile>
     <ClCompile Include="..\..\source\Control\TableControlPersistManager.c">
       <Filter>源文件\source\Control\Manager</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\source\Control\GenerationResult\GameResult_3994.c">
-      <Filter>源文件\source\Control\GenerationResult</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\source\Control\Matrix\MatrixApplyTriggers_3994.c">
-      <Filter>源文件\source\Control\Matrix</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

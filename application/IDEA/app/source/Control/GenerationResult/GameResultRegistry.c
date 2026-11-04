@@ -55,26 +55,7 @@ void GenerationResult_GenerateNormal(RoundInfo_t* info, GameInstance_t* inst, Ma
 	break;
 	}
 }
-//调试模式生成免费结果
-void GenerationResult_GenerateFree(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* freeMxu, GameInstanceId_t gameId)
-{
-	const GameResultOps_t* ops = GameResultRegistry_Get(gameId);
-	if (ops == NULL || ops->genFree == NULL) return;
-	ops->genFree(info, betVal, inst, freeMxu, gameId);
-}
-//调试模式生成大奖结果
-void GenerationResult_GenerateBonus(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* bonusMxu, GameInstanceId_t gameId)
-{
-	const GameResultOps_t* ops = GameResultRegistry_Get(gameId);
-	if (ops == NULL || ops->genBonus == NULL) return;
-	ops->genBonus(info, betVal, inst, bonusMxu, gameId);
-}
-void GenerationResult_GenerateJackpot(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* bonusMxu, GameInstanceId_t gameId)
-{
-	const GameResultOps_t* ops = GameResultRegistry_Get(gameId);
-	if (ops == NULL || ops->genJackpot == NULL) return;
-	ops->genJackpot(info, betVal, inst, bonusMxu, gameId);
-}
+
 //输
 void GenerationResult_GenerateLose(GameInstance_t* inst, Matrix_u* loseMxu, uint16_t* idVec, GameInstanceId_t gameId)
 {
@@ -82,6 +63,149 @@ void GenerationResult_GenerateLose(GameInstance_t* inst, Matrix_u* loseMxu, uint
 	if (ops == NULL || ops->genLose == NULL) return;
 	ops->genLose(inst, loseMxu, idVec, gameId);
 }
+//展会模式生成免费结果
+void GenerationResult_GenerateFree(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* freeMxu, GameInstanceId_t gameId)
+{
+	const GameResultOps_t* ops = GameResultRegistry_Get(gameId);
+	if (ops == NULL || ops->genFree == NULL) return;
+	ops->genFree(info, betVal, inst, freeMxu, gameId);
+}
+//展会模式生成大奖结果
+void GenerationResult_GenerateBonus(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* bonusMxu, GameInstanceId_t gameId)
+{
+	const GameResultOps_t* ops = GameResultRegistry_Get(gameId);
+	if (ops == NULL || ops->genBonus == NULL) return;
+	ops->genBonus(info, betVal, inst, bonusMxu, gameId);
+}
+//展会模式生成彩金结果
+void GenerationResult_GenerateJackpot(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* bonusMxu, GameInstanceId_t gameId)
+{
+	const GameResultOps_t* ops = GameResultRegistry_Get(gameId);
+	if (ops == NULL || ops->genJackpot == NULL) return;
+	ops->genJackpot(info, betVal, inst, bonusMxu, gameId);
+}
+
+#ifdef _DebugControlMode
+
+void GameResult_DebugClearJp(RoundInfo_t* info)
+{
+	int32_t i;
+	if (info == NULL) return;
+	info->nJPCount = 0;
+	info->nTotalJackpotBet = 0;
+	for (i = 0; i < GAME_Local_JP_MAX; ++i)
+	{
+		info->JPTypeArray[i] = 0;
+		info->JPBetArray[i] = 0;
+	}
+}
+
+void GameResult_DebugApplyFeature(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int32_t betVal, int32_t* matrixBet, uint16_t* idVec, GameInstanceId_t gameId, uint8_t freeSymbol, uint8_t freeNeed, uint8_t featureSymbol, uint8_t featureNeed)
+{
+
+	if (info == NULL || inst == NULL || mxu == NULL || matrixBet == NULL || idVec == NULL) return;
+
+	int32_t i;
+	uint8_t want;
+	uint8_t need;
+	uint8_t have;
+	uint8_t add;
+	want = gDebugControlMode.resType;
+	if (want != RT_Jackpot)
+	{
+		GameResult_DebugClearJp(info);
+	}
+
+	switch (want)
+	{
+	case RT_Win:
+	{
+		for (i = 0; i < DEBUG_WINLOSE_MAX_TRY; ++i)
+		{
+			RoundInfo_t_ResetexceptJp(info);
+			GameResult_DebugClearJp(info);
+			Matrix_u_reset(mxu);
+			NatureAlg_GenRndMxu(inst->gameConfig.header.normalRollTableId, mxu, inst->gameConfig.header.rowCount);
+			*matrixBet = Matrix_u_computerMatrixById(mxu, idVec, &inst->gameConfig, (uint32_t)gameId, info);
+			if (mxu->resultType == want)
+			{
+				return;
+			}
+		}
+		GenerationResult_GenerateLose(inst, mxu, idVec, gameId);
+		*matrixBet = 0;
+	}
+	break;
+	case RT_Lose:
+	{
+		for (i = 0; i < DEBUG_WINLOSE_MAX_TRY; ++i)
+		{
+			RoundInfo_t_ResetexceptJp(info);
+			GameResult_DebugClearJp(info);
+			Matrix_u_reset(mxu);
+			NatureAlg_GenRndMxu(inst->gameConfig.header.normalRollTableId, mxu, inst->gameConfig.header.rowCount);
+			*matrixBet = Matrix_u_computerMatrixById(mxu, idVec, &inst->gameConfig, (uint32_t)gameId, info);
+			if (mxu->resultType == want)
+			{
+				return;
+			}
+		}
+		GenerationResult_GenerateLose(inst, mxu, idVec, gameId);
+		*matrixBet = 0;
+	}
+	break;
+	case RT_FreeWin:
+	{
+		Matrix_u_reset(mxu);
+		NatureAlg_GenRndMxu(inst->gameConfig.header.normalRollTableId, mxu, inst->gameConfig.header.rowCount);
+		need = freeNeed;
+		have = Matrix_u_getTypeNum(mxu, inst->gameConfig, freeSymbol);
+		if (have < need)
+		{
+			add = (uint8_t)(need - have);
+			Matrix_u_insertSymbolEx(mxu, inst->gameConfig, freeSymbol, add, 1);
+		}
+		*matrixBet = Matrix_u_computerMatrixById(mxu, idVec, &inst->gameConfig, (uint32_t)gameId, info);
+		mxu->resultType = want;
+		GenerationResult_GenerateFree(info, betVal, inst, mxu, gameId);
+	}
+	break;
+	case RT_BonusWin:
+	{
+		Matrix_u_reset(mxu);
+		NatureAlg_GenRndMxu(inst->gameConfig.header.normalRollTableId, mxu, inst->gameConfig.header.rowCount);
+		need = featureNeed;
+		have = Matrix_u_getTypeNum(mxu, inst->gameConfig, featureSymbol);
+		if (have < need)
+		{
+			add = (uint8_t)(need - have);
+			Matrix_u_insertSymbolEx(mxu, inst->gameConfig, featureSymbol, add, 1);
+		}
+		*matrixBet = Matrix_u_computerMatrixById(mxu, idVec, &inst->gameConfig, (uint32_t)gameId, info);
+		mxu->resultType = want;
+		GenerationResult_GenerateBonus(info, betVal, inst, mxu, gameId);
+	}
+	break;
+	case RT_Jackpot:
+	{
+		Matrix_u_reset(mxu);
+		NatureAlg_GenRndMxu(inst->gameConfig.header.normalRollTableId, mxu, inst->gameConfig.header.rowCount);
+		need = featureNeed;
+		have = Matrix_u_getTypeNum(mxu, inst->gameConfig, featureSymbol);
+		if (have < need)
+		{
+			add = (uint8_t)(need - have);
+			Matrix_u_insertSymbolEx(mxu, inst->gameConfig, featureSymbol, add, 1);
+		}
+		*matrixBet = Matrix_u_computerMatrixById(mxu, idVec, &inst->gameConfig, (uint32_t)gameId, info);
+		mxu->resultType = want;
+		GenerationResult_GenerateJackpot(info, betVal, inst, mxu, gameId);
+	}
+	break;
+	}
+}
+#endif
+
 //应用一局结果到OutRes
 void GenerationResult_ApplyMatrixToOutResByRound(OutResult_t* pRes, int8_t resType, RoundInfo_t* info, Matrix_u* Mxu, uint16_t* idVec, GameInstanceId_t gameId)
 {
@@ -172,7 +296,7 @@ void GameResult_Generic_ApplyMatrixToOutResByRound(OutResult_t* pRes, int8_t res
 		pRes->nBonusBet = info->nBonusBet;
 		pRes->nBonusType = info->nBonusType;
 		pRes->BlindSymbol = info->BlindSymbol;
-		for (uint8_t i = 0; i < GE_WheelChessMaxNum; ++i)
+		for (uint8_t i = 0; i < GE_BonusDataMaxNum; ++i)
 		{
 			pRes->BonusData[i] = info->BonusData[i];
 		}
@@ -194,13 +318,18 @@ void GameResult_Generic_ApplyMatrixToOutResByRound(OutResult_t* pRes, int8_t res
 	}
 	else if (resType == RT_Jackpot)
 	{
+		pRes->nBonusBet = info->nBonusBet;
+		pRes->nBonusType = info->nBonusType;
+		for (uint8_t i = 0; i < GE_BonusDataMaxNum; ++i)
+			pRes->BonusData[i] = info->BonusData[i];
+
 		pRes->nJPCount = info->nJPCount;
 		for (int i = 0; i < GAME_Local_JP_MAX; ++i)
 		{
 			pRes->JPBetArray[i] = info->JPBetArray[i];
 			pRes->JPTypeArray[i] = info->JPTypeArray[i];
-			pRes->nTotalJackpotBet = pRes->JPBetArray[i];
 		}
+		pRes->nTotalJackpotBet = info->nTotalJackpotBet;
 	}
 	else
 	{
@@ -294,6 +423,7 @@ int8_t* ArrayU16ToString(uint16_t* pArray, int32_t length, uint16_t keepZero)
 
 	return (int8_t*)str;
 }
+
 int8_t* ByteArrayToString(int8_t* pArray, int8_t length)
 {
 	char* str = (char*)malloc(1024);
@@ -330,6 +460,7 @@ int8_t* OutResToJson_Common(OutResult_t* outRes,GameInstance_t* inst)
 	int8_t* idVecStr = NULL;
 	int8_t* matrixStr = NULL;
 	int8_t curwheelChessNum = inst->gameConfig.header.wheelChessNum;
+	int32_t bonusDataNum = (inst->id == 3990) ? GE_BonusDataMaxNum : curwheelChessNum;
 	// 返回堆内存，调用方负责 free；失败返回 NULL。
 	if (strRes == NULL || outRes == NULL) return NULL;
 
@@ -364,11 +495,11 @@ int8_t* OutResToJson_Common(OutResult_t* outRes,GameInstance_t* inst)
 	uint8_t wildColCountArray[4] = { 1, 2, 3,3 };//3个转盘图标可以得到1列wild图标，4个转盘可以的2列......
 	int8_t* bonusStr;
 
-	if (outRes->resType == RT_BonusWin)
+	if (outRes->resType == RT_BonusWin || outRes->resType == RT_Jackpot)
 	{
-		append_format(strRes, 2048, &used, "\"BonusType\":%d,", outRes->nBonusType);
+		//append_format(strRes, 2048, &used, "\"BonusType\":%d,", outRes->nBonusType);
 		append_format(strRes, 2048, &used, "\"BonusBet\":%d,", outRes->nBonusBet);
-		bonusStr = ArrayU16ToString(outRes->BonusData, curwheelChessNum, 1);
+		bonusStr = ArrayU16ToString(outRes->BonusData, bonusDataNum, 1);
 		append_format(strRes, 2048, &used, "\"BonusData\":%s,", bonusStr ? (const char*)bonusStr : "[]");
 		free(bonusStr);
 
@@ -399,6 +530,7 @@ void OutResToSenv_Common(OutResult_t* outRes, GameInstance_t* inst, int32_t* res
 {
 	int32_t pos = 0;
 	uint8_t wheelChessNum = inst->gameConfig.header.wheelChessNum;
+	uint8_t bonusDataNum = (gameId == 3990) ? (uint8_t)GE_BonusDataMaxNum : wheelChessNum;
 
 	res[pos++] = (int32_t)gameId;						// ret
 	res[pos++] = (int32_t)outRes->openType;				// OpenType
@@ -433,64 +565,35 @@ void OutResToSenv_Common(OutResult_t* outRes, GameInstance_t* inst, int32_t* res
 
 	}
 
-	if (outRes->resType == RT_BonusWin)
+	if (outRes->resType == RT_BonusWin )
 	{
 		res[pos++] = outRes->nBonusBet;						// nBonusBet
-		res[pos++] = outRes->nBonusType;						// nBonusType
-		for (int32_t i = 0; i < wheelChessNum; i++)
+		for (int32_t i = 0; i < bonusDataNum; i++)
+		{
+			res[pos++] = outRes->BonusData[i];
+		}
+	}
+
+	if ( outRes->resType == RT_Jackpot)
+	{
+		res[pos++] = outRes->nBonusBet;						// nBonusBet
+		for (int32_t i = 0; i < bonusDataNum; i++)
 		{
 			res[pos++] = outRes->BonusData[i];
 		}
 
-		res[pos++]=outRes->nJPCount;
+		res[pos++] = outRes->nJPCount;
 		for (int32_t i = 0; i < GAME_Local_JP_MAX; ++i)
 		{
 			res[pos++] = outRes->JPTypeArray[i];
 		}
 		for (int32_t i = 0; i < GAME_Local_JP_MAX; ++i)
 		{
-			res[pos++] = outRes->JPBetArray[i] = 0;;
+			res[pos++] = outRes->JPBetArray[i];
 		}
 		res[pos++] = outRes->nTotalJackpotBet;				// nTotalJackpotBet
 	}
 }
-
-
-//--------------------------------------------解耦--------------------------------------------//
-void GameResult_1700_GenNormal(RoundInfo_t* info,GameInstance_t* inst,Matrix_u* mxu,int32_t betVal,int32_t* matrixBet,uint16_t* idVec,GameInstanceId_t gameId);
-void GameResult_1700_GenFree(RoundInfo_t* info,int32_t betVal,GameInstance_t* inst,Matrix_u* freeMxu,GameInstanceId_t gameId);
-void GameResult_1700_GenBonus(RoundInfo_t* info,int32_t betVal,GameInstance_t* inst,Matrix_u* bonusMxu,GameInstanceId_t gameId);
-void GameResult_1700_GenJackpot(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* jackpotMxu, GameInstanceId_t gameId);
-void GameResult_1700_GenLose(GameInstance_t* inst,Matrix_u* loseMxu,uint16_t* idVec,GameInstanceId_t gameId);
-void GameResult_1700_OutResToSenv(OutResult_t* outRes, GameInstance_t* inst, int32_t* res, GameInstanceId_t gameId);
-//--------------------------------------------动物类--------------------------------------------//
-//火焰公牛 3995
-void GameResult_3995_GenNormal(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int32_t betVal, int32_t* matrixBet, uint16_t* idVec, GameInstanceId_t gameId);
-void GameResult_3995_GenFree(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* freeMxu, GameInstanceId_t gameId);
-void GameResult_3995_GenBonus(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* bonusMxu, GameInstanceId_t gameId);
-void GameResult_3995_GenJackpot(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* jackpotMxu, GameInstanceId_t gameId);
-void GameResult_3995_GenLose(GameInstance_t* inst, Matrix_u* loseMxu, uint16_t* idVec, GameInstanceId_t gameId);
-void GameResult_3995_ApplyMatrixToOutResByRound(OutResult_t* pRes, int8_t resType, RoundInfo_t* info, Matrix_u* Mxu, uint16_t* idVec);
-void GameResult_3995_ApplyMatrixToOutResForFree(OutResult_t* pRes, RoundInfo_t* info, int8_t freeIdx);
-int8_t* GameResult_3995_OutResToJsonn(OutResult_t* outRes, GameInstance_t* inst);
-void GameResult_3995_OutResToSenv(OutResult_t* outRes, GameInstance_t* inst, int32_t* res, GameInstanceId_t gameId);
-//非洲黑猩猩 3394
-void GameResult_3994_GenNormal(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int32_t betVal, int32_t* matrixBet, uint16_t* idVec, GameInstanceId_t gameId);
-void GameResult_3994_GenFree(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* freeMxu, GameInstanceId_t gameId);
-void GameResult_3994_GenBonus(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* bonusMxu, GameInstanceId_t gameId);
-void GameResult_3994_GenJackpot(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* jackpotMxu, GameInstanceId_t gameId);
-void GameResult_3994_GenLose(GameInstance_t* inst, Matrix_u* loseMxu, uint16_t* idVec, GameInstanceId_t gameId);
-void GameResult_3994_ApplyMatrixToOutResByRound(OutResult_t* pRes, int8_t resType, RoundInfo_t* info, Matrix_u* Mxu, uint16_t* idVec);
-int8_t* GameResult_3994_OutResToJsonn(OutResult_t* outRes, GameInstance_t* inst);
-void GameResult_3994_OutResToSenv(OutResult_t* outRes, GameInstance_t* inst, int32_t* res, GameInstanceId_t gameId);
-//美洲黑豹 3993
-void GameResult_3993_GenNormal(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int32_t betVal, int32_t* matrixBet, uint16_t* idVec, GameInstanceId_t gameId);
-void GameResult_3993_GenFree(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* freeMxu, GameInstanceId_t gameId);
-void GameResult_3993_GenBonus(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* bonusMxu, GameInstanceId_t gameId);
-void GameResult_3993_GenJackpot(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* jackpotMxu, GameInstanceId_t gameId);
-void GameResult_3993_GenLose(GameInstance_t* inst, Matrix_u* loseMxu, uint16_t* idVec, GameInstanceId_t gameId);
-int8_t* GameResult_3993_OutResToJsonn(OutResult_t* outRes, GameInstance_t* inst);
-void GameResult_3993_OutResToSenv(OutResult_t* outRes, GameInstance_t* inst, int32_t* res, GameInstanceId_t gameId);
 
 
 typedef struct
@@ -538,52 +641,70 @@ const GameResultOps_t* GameResultRegistry_Get(GameInstanceId_t gameId)
 	return NULL;
 }
 
+void GameResult_3983_GenNormal(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int32_t betVal, int32_t* matrixBet, uint16_t* idVec, GameInstanceId_t gameId);
+void GameResult_3983_GenFree(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* freeMxu, GameInstanceId_t gameId);
+void GameResult_3983_GenBonus(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* bonusMxu, GameInstanceId_t gameId);
+void GameResult_3983_GenJackpot(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* jackpotMxu, GameInstanceId_t gameId);
+void GameResult_3983_GenLose(GameInstance_t* inst, Matrix_u* loseMxu, uint16_t* idVec, GameInstanceId_t gameId);
+void GameResult_3983_ApplyDebugMode(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int32_t betVal, int32_t* matrixBet, uint16_t* idVec, GameInstanceId_t gameId);
+void GameResult_3990_GenNormal(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int32_t betVal, int32_t* matrixBet, uint16_t* idVec, GameInstanceId_t gameId);
+void GameResult_3990_GenFree(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* freeMxu, GameInstanceId_t gameId);
+void GameResult_3990_GenBonus(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* bonusMxu, GameInstanceId_t gameId);
+void GameResult_3990_GenJackpot(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* jackpotMxu, GameInstanceId_t gameId);
+void GameResult_3990_GenLose(GameInstance_t* inst, Matrix_u* loseMxu, uint16_t* idVec, GameInstanceId_t gameId);
+void GameResult_3990_ApplyMatrixToOutResByRound(OutResult_t* pRes, int8_t resType, RoundInfo_t* info, Matrix_u* Mxu, uint16_t* idVec);
+void GameResult_3990_ApplyMatrixToOutResForFree(OutResult_t* pRes, RoundInfo_t* info, int8_t freeIdx);
+int8_t* GameResult_3990_OutResToJson(OutResult_t* outRes, GameInstance_t* inst);
+void GameResult_3990_OutResToSenv(OutResult_t* outRes, GameInstance_t* inst, int32_t* res, GameInstanceId_t gameId);
+void GameResult_3990_ApplyDebugMode(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int32_t betVal, int32_t* matrixBet, uint16_t* idVec, GameInstanceId_t gameId);
+void GameResult_3992_GenNormal(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int32_t betVal, int32_t* matrixBet, uint16_t* idVec, GameInstanceId_t gameId);
+void GameResult_3992_GenFree(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* freeMxu, GameInstanceId_t gameId);
+void GameResult_3992_GenBonus(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* bonusMxu, GameInstanceId_t gameId);
+void GameResult_3992_GenJackpot(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* jackpotMxu, GameInstanceId_t gameId);
+void GameResult_3992_GenLose(GameInstance_t* inst, Matrix_u* loseMxu, uint16_t* idVec, GameInstanceId_t gameId);
+void GameResult_3992_ApplyDebugMode(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int32_t betVal, int32_t* matrixBet, uint16_t* idVec, GameInstanceId_t gameId);
+
+static void CnStyle_FillOps(GameResultOps_t* ops, GenNormalFn genNormal, GenFreeFn genFree, GenBonusFn genBonus, GenLoseFn genLose, ApplyDebugModeFn applyDebug)
+{
+	memset(ops, 0, sizeof(*ops));
+	ops->genNormal = genNormal;
+	ops->genNormalWin = GameResult_Generic_NormalWin;
+	ops->genNormalLose = GameResult_Generic_NormalLose;
+	ops->genFree = genFree;
+	ops->genBonus = genBonus;
+	ops->genLose = genLose;
+	ops->applyRound = GameResult_Generic_ApplyMatrixToOutResByRound;
+	ops->applyFree = GameResult_Generic_ApplyMatrixToOutResForFree;
+	ops->outResJson = OutResToJson_Common;
+	ops->outResSenv = OutResToSenv_Common;
+#ifdef _DebugControlMode
+	ops->applyDebug = applyDebug;
+#else
+	(void)applyDebug;
+#endif
+}
+
 void GameResultRegistry_InitDefaults(void)
 {
+	GameResultOps_t ops;
+
 	memset(gReg, 0, sizeof(gReg));
 	gRegCount = 0;
 
-	GameResultOps_t ops3995 = { 0 };
-	ops3995.genNormal = GameResult_3995_GenNormal;
-	ops3995.genNormalWin = GameResult_Generic_NormalWin;
-	ops3995.genNormalLose = GameResult_Generic_NormalLose;
-	ops3995.genFree = GameResult_3995_GenFree;
-	ops3995.genBonus = GameResult_3995_GenBonus;
-	ops3995.genJackpot = GameResult_3995_GenJackpot;
-	ops3995.genLose = GameResult_3995_GenLose;
-	ops3995.applyRound = GameResult_3995_ApplyMatrixToOutResByRound;
-	ops3995.applyFree = GameResult_3995_ApplyMatrixToOutResForFree;
-	ops3995.outResJson = GameResult_3995_OutResToJsonn;
-	ops3995.outResSenv = GameResult_3995_OutResToSenv;
-	(void)GameResultRegistry_Register(3995, &ops3995);
+	CnStyle_FillOps(&ops, GameResult_3983_GenNormal, GameResult_3983_GenFree, GameResult_3983_GenBonus, GameResult_3983_GenLose, GameResult_3983_ApplyDebugMode);
+	ops.genJackpot = GameResult_3983_GenJackpot;
+	(void)GameResultRegistry_Register(3983, &ops);
 
+	CnStyle_FillOps(&ops, GameResult_3990_GenNormal, GameResult_3990_GenFree, GameResult_3990_GenBonus, GameResult_3990_GenLose, GameResult_3990_ApplyDebugMode);
+	ops.genJackpot = GameResult_3990_GenJackpot;
+	ops.applyRound = GameResult_3990_ApplyMatrixToOutResByRound;
+	ops.applyFree = GameResult_3990_ApplyMatrixToOutResForFree;
+	ops.outResJson = GameResult_3990_OutResToJson;
+	ops.outResSenv = GameResult_3990_OutResToSenv;
+	(void)GameResultRegistry_Register(3990, &ops);
 
-	GameResultOps_t ops3994 = { 0 };
-	ops3994.genNormal = GameResult_3994_GenNormal;
-	ops3994.genNormalWin = GameResult_Generic_NormalWin;
-	ops3994.genNormalLose = GameResult_Generic_NormalLose;
-	ops3994.genFree = GameResult_3994_GenFree;
-	ops3994.genBonus = GameResult_3994_GenBonus;
-	ops3994.genJackpot = GameResult_3994_GenJackpot;
-	ops3994.genLose = GameResult_3994_GenLose;
-	ops3994.applyRound = GameResult_3994_ApplyMatrixToOutResByRound;
-	ops3994.applyFree = GameResult_Generic_ApplyMatrixToOutResForFree;
-	ops3994.outResJson = GameResult_3994_OutResToJsonn;
-	ops3994.outResSenv = GameResult_3994_OutResToSenv;
-	(void)GameResultRegistry_Register(3994, &ops3994);
-
-	GameResultOps_t ops3993 = { 0 };
-	ops3993.genNormal = GameResult_3993_GenNormal;
-	ops3993.genNormalWin = GameResult_Generic_NormalWin;
-	ops3993.genNormalLose = GameResult_Generic_NormalLose;
-	ops3993.genFree = GameResult_3993_GenFree;
-	ops3993.genBonus = GameResult_3993_GenBonus;
-	ops3993.genJackpot = GameResult_3993_GenJackpot;
-	ops3993.genLose = GameResult_3993_GenLose;
-	ops3993.applyRound = GameResult_Generic_ApplyMatrixToOutResByRound;
-	ops3993.applyFree = GameResult_Generic_ApplyMatrixToOutResForFree;
-	ops3993.outResJson = GameResult_3993_OutResToJsonn;
-	ops3993.outResSenv = GameResult_3993_OutResToSenv;
-	(void)GameResultRegistry_Register(3993, &ops3993);
+	CnStyle_FillOps(&ops, GameResult_3992_GenNormal, GameResult_3992_GenFree, GameResult_3992_GenBonus, GameResult_3992_GenLose, GameResult_3992_ApplyDebugMode);
+	ops.genJackpot = GameResult_3992_GenJackpot;
+	(void)GameResultRegistry_Register(3992, &ops);
 }
 

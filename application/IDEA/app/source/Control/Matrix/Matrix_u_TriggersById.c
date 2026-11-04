@@ -266,12 +266,9 @@ void MatrixApplyTriggers_Default(Matrix_u* pMatrix, SlotGameConfig_t* gameConfig
         pMatrix->resultType = RT_BonusWin;
     }
 }
-//--------------------------------------------解耦--------------------------------------------//
-void MatrixApplyTriggers_1700(Matrix_u* pMatrix, SlotGameConfig_t* gameConfig, uint32_t gameId, uint32_t* pLocalWinBet, RoundInfo_t* info);
-//--------------------------------------------动物类--------------------------------------------//
-void MatrixApplyTriggers_3995(Matrix_u* pMatrix, SlotGameConfig_t* gameConfig, uint32_t gameId, uint32_t* pLocalWinBet, RoundInfo_t* info);
-void MatrixApplyTriggers_3994(Matrix_u* pMatrix, SlotGameConfig_t* gameConfig, uint32_t gameId, uint32_t* pLocalWinBet, RoundInfo_t* info);
-void MatrixApplyTriggers_3993(Matrix_u* pMatrix, SlotGameConfig_t* gameConfig, uint32_t gameId, uint32_t* pLocalWinBet, RoundInfo_t* info);
+void MatrixApplyTriggers_3983(Matrix_u* pMatrix, SlotGameConfig_t* gameConfig, uint32_t gameId, uint32_t* pLocalWinBet, RoundInfo_t* info);
+void MatrixApplyTriggers_3990(Matrix_u* pMatrix, SlotGameConfig_t* gameConfig, uint32_t gameId, uint32_t* pLocalWinBet, RoundInfo_t* info);
+void MatrixApplyTriggers_3992(Matrix_u* pMatrix, SlotGameConfig_t* gameConfig, uint32_t gameId, uint32_t* pLocalWinBet, RoundInfo_t* info);
 
 typedef struct
 {
@@ -323,23 +320,23 @@ void MatrixTriggerOps_t_InitDefaults(void)
     memset(gReg, 0, sizeof(gReg));
     gRegCount = 0;
 
-    MatrixTriggerOps_t ops3995 = { 0 };
-    ops3995.applyTriggers = MatrixApplyTriggers_3995;
-    ops3995.checkOnLine = checkOnLine_Defaults;
-    ops3995.computeLineWin = computeLineWins_Defaults;
-    (void)MatrixTrigger_Register(3995, &ops3995);
+    MatrixTriggerOps_t ops3983 = { 0 };
+    ops3983.applyTriggers = MatrixApplyTriggers_3983;
+    ops3983.checkOnLine = checkOnLine_Defaults;
+    ops3983.computeLineWin = computeLineWins_Defaults;
+    (void)MatrixTrigger_Register(3983, &ops3983);
 
-	MatrixTriggerOps_t ops3994 = { 0 };
-    ops3994.applyTriggers = MatrixApplyTriggers_3994;
-    ops3994.checkOnLine = checkOnLine_Defaults;
-    ops3994.computeLineWin = computeLineWins_Defaults;
-	(void)MatrixTrigger_Register(3994, &ops3994);
+    MatrixTriggerOps_t ops3990 = { 0 };
+    ops3990.applyTriggers = MatrixApplyTriggers_3990;
+    ops3990.checkOnLine = checkOnLine_Defaults;
+    ops3990.computeLineWin = computeLineWins_Defaults;
+    (void)MatrixTrigger_Register(3990, &ops3990);
 
-    MatrixTriggerOps_t ops3993 = { 0 };
-    ops3993.applyTriggers = MatrixApplyTriggers_3993;
-    ops3993.checkOnLine = checkOnLine_Defaults;
-    ops3993.computeLineWin = computeLineWins_Defaults;
-    (void)MatrixTrigger_Register(3993, &ops3993);
+    MatrixTriggerOps_t ops3992 = { 0 };
+    ops3992.applyTriggers = MatrixApplyTriggers_3992;
+    ops3992.checkOnLine = checkOnLine_Defaults;
+    ops3992.computeLineWin = computeLineWins_Defaults;
+    (void)MatrixTrigger_Register(3992, &ops3992);
 }
 
 
