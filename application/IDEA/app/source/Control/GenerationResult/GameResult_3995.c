@@ -41,6 +41,16 @@ void GameResult_3995_GenNormal(RoundInfo_t* info, GameInstance_t* inst, Matrix_u
 		return;
 	NatureAlg_GenRndMxu(inst->gameConfig.header.normalRollTableId, mxu, inst->gameConfig.header.rowCount);
 	AssignWildMul_3995(mxu, inst, info->WildPosArray[0]);
+#ifdef _IMHERE
+	uint8_t tempdate[] = { 1,6,1,11,3,13,1,3,4,1,2,2,11,3,5 };
+	uint8_t WildPosArray[] = { 0,0,0,2,0,0,0,0,0,0,0,0,3,0,0 };
+	Matrix_u_setIntData(mxu, inst->gameConfig,tempdate);
+	for (int i = 0; i < 15; ++i)
+	{
+		info->WildPosArray[0][i] = WildPosArray[i];
+	}
+#endif // _IMHERE
+
 	*matrixBet = (int32_t)computeLineWildWins_3995(mxu, idVec, &inst->gameConfig, (uint32_t)gameId, info->WildPosArray[0]);
 	ops->applyTriggers(mxu, &inst->gameConfig, gameId, (uint32_t*)matrixBet, info);
 }
@@ -139,20 +149,36 @@ void GameResult_3995_GenFree(RoundInfo_t* info, int32_t betVal, GameInstance_t* 
 		NatureAlg_GenRndMxu(inst->gameConfig.header.freeRollTableId, &OriginalMx, inst->gameConfig.header.rowCount);
 		// 结算盘从原始盘拷出，只改 tempmxu
 		Matrix_u_copy(&tempmxu, &OriginalMx);
-		// 金牛计量用原始盘
-		goldbullmeter += Matrix_u_getTypeNum(&OriginalMx, inst->gameConfig, SYM_GOLDEN_BULL);
-		info->nGoldBullCount[index] = goldbullmeter;
-		// 仅在结算盘上替换
-		BullReplaceSymbol(&tempmxu, inst, SYM_GOLDEN_BULL); // 14→10
-		for (int8_t i = 3; i >= 0; --i)
+		
+		if (index > 0)
 		{
-			if (info->nGoldBullCount[index] >= bullCollectArray[i])
+			for (int8_t i = 3; i >= 0; --i)
 			{
-				for (int8_t j = 0; j <= i; ++j)
-					BullReplaceSymbol(&tempmxu, inst, symbolChangeArray[j]);
-				break;
+				if (info->nGoldBullCount[index - 1] >= bullCollectArray[i])
+				{
+					for (int8_t j = 0; j <= i; ++j)
+						BullReplaceSymbol(&tempmxu, inst, symbolChangeArray[j]);
+					break;
+				}
 			}
 		}
+		else
+		{
+			for (int8_t i = 3; i >= 0; --i)
+			{
+				if (info->nGoldBullCount[0] >= bullCollectArray[i])
+				{
+					for (int8_t j = 0; j <= i; ++j)
+						BullReplaceSymbol(&tempmxu, inst, symbolChangeArray[j]);
+					break;
+				}
+			}
+		}
+
+		goldbullmeter += Matrix_u_getTypeNum(&tempmxu, inst->gameConfig, SYM_GOLDEN_BULL);
+		info->nGoldBullCount[index] = goldbullmeter;
+		BullReplaceSymbol(&tempmxu, inst, SYM_GOLDEN_BULL); // 14→10
+
 		AssignWildMul_3995(&tempmxu, inst, info->WildPosArray[index]);
 		int32_t matrixBet = (int32_t)computeLineWildWins_3995(&tempmxu, idVec, &inst->gameConfig, (uint32_t)gameId, info->WildPosArray[index]);
 		info->nFreeBet += matrixBet;
@@ -197,8 +223,9 @@ void GameResult_3995_GenBonus(RoundInfo_t * info, int32_t betVal, GameInstance_t
 		randNum = JRandFrom(0, PosSize - 1);
 		// 获取该索引对应的实际落点位置
 		randPos = PosVec[randNum];
-		info->BonusData[randPos] = JRandFrom(10, 40) * inst->gameConfig.header.lineCount;
-		info->nBonusBet += info->BonusData[randPos];
+		uint16_t score = JRandFrom(10, 30) * inst->gameConfig.header.lineCount;
+		info->BonusData[randPos] = 10000+ score;
+		info->nBonusBet += score;
 		// 删除已使用的位置并向后移位
 		for (int j = randNum; j < PosSize - 1; j++)
 		{
@@ -231,7 +258,7 @@ void GameResult_3995_GenJackpot(RoundInfo_t* info, int32_t betVal, GameInstance_
 		if (jackpotMxu->dataArray[i] == inst->gameConfig.header.Bonus)
 		{
 			uint16_t score = JRandFrom(10, 30) * inst->gameConfig.header.lineCount;
-			info->BonusData[i] = 1000 + score;
+			info->BonusData[i] = 10000 + score;
 			info->nBonusBet += score;
 
 			// 如果位置已被占用，则从 PosVec 中删除该位置
@@ -274,7 +301,7 @@ void GameResult_3995_GenJackpot(RoundInfo_t* info, int32_t betVal, GameInstance_
 			randNum = JRandFrom(0, PosSize - 1);
 			// 获取该索引对应的实际落点位置
 			randPos = PosVec[randNum];
-			info->BonusData[randPos] = 4000 + info->JPTypeArray[i];
+			info->BonusData[randPos] = 40000 + info->JPTypeArray[i];
 
 			// 删除已使用的位置并向后移位
 			for (int j = randNum; j < PosSize - 1; j++)
@@ -293,7 +320,7 @@ void GameResult_3995_GenJackpot(RoundInfo_t* info, int32_t betVal, GameInstance_
 		// 获取该索引对应的实际落点位置
 		randPos = PosVec[randNum];
 		uint16_t score = JRandFrom(10, 30) * inst->gameConfig.header.lineCount;
-		info->BonusData[randPos] = 1000 + score;
+		info->BonusData[randPos] = 10000 + score;
 		info->nBonusBet += score;
 
 		// 删除已使用的位置并向后移位
@@ -309,6 +336,11 @@ void GameResult_3995_ApplyMatrixToOutResByRound(OutResult_t* pRes, int8_t resTyp
 {
 	pRes->resType = resType;
 	Matrix_u_copy(&pRes->matrix, Mxu);
+	pRes->matrix.idVecSize = Mxu->idVecSize;
+	for (uint8_t i = 0; i < GE_WheelChessMaxNum; ++i)
+	{
+		pRes->WildPosArray[i] = info->WildPosArray[0][i];
+	}
 	for (uint8_t i = 0; i < Mxu->idVecSize; ++i)
 	{
 		pRes->IDVec[i] = idVec[i];
@@ -317,7 +349,7 @@ void GameResult_3995_ApplyMatrixToOutResByRound(OutResult_t* pRes, int8_t resTyp
 	{
 		pRes->nTotalFreeBet = info->nFreeBet;
 		pRes->nTotalFreeTime = info->nFreeNum;
-		pRes->matrix.idVecSize = Mxu->idVecSize;
+
 		pRes->BlindSymbol = info->BlindSymbol; // 盲符号/转轮次数
 		for (uint8_t i = 0; i < GE_MaxFreeNum; ++i)
 		{
@@ -338,18 +370,11 @@ void GameResult_3995_ApplyMatrixToOutResByRound(OutResult_t* pRes, int8_t resTyp
 		{
 			pRes->BonusData[i] = info->BonusData[i];
 		}
-		pRes->matrix.idVecSize = Mxu->idVecSize;
-		for (uint8_t i = 0; i < Mxu->idVecSize; ++i)
-		{
-			pRes->IDVec[i] = info->FreeIDVec[0][i];
-		}
+
 	}
 	else if (resType == RT_Win)
 	{
-		for (uint8_t i = 0; i < GE_WheelChessMaxNum; ++i)
-		{
-			pRes->WildPosArray[i] = info->WildPosArray[0][i];
-		}
+		
 	}
 	else if (resType == RT_Lose)
 	{
@@ -369,12 +394,6 @@ void GameResult_3995_ApplyMatrixToOutResByRound(OutResult_t* pRes, int8_t resTyp
 			pRes->JPTypeArray[i] = info->JPTypeArray[i];
 		}
 		pRes->nTotalJackpotBet = info->nTotalJackpotBet;
-
-		pRes->matrix.idVecSize = Mxu->idVecSize;
-		for (uint8_t i = 0; i < Mxu->idVecSize; ++i)
-		{
-			pRes->IDVec[i] = info->FreeIDVec[0][i];
-		}
 	}
 	else
 	{
@@ -558,3 +577,110 @@ void GameResult_3995_OutResToSenv(OutResult_t* outRes, GameInstance_t* inst, int
 		res[pos++] = outRes->nTotalJackpotBet;
 	}
 }
+
+#ifdef _DebugControlMode
+void GameResult_3995_ApplyDebugMode(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int32_t betVal, int32_t* matrixBet, uint16_t* idVec, GameInstanceId_t gameId)
+{
+	if (inst == NULL) return;
+	int32_t i;
+	uint8_t want;
+	uint8_t need;
+	uint8_t have;
+	uint8_t add;
+	want = gDebugControlMode.resType;
+	if (want != RT_Jackpot)
+	{
+		GameResult_DebugClearJp(info);
+	}
+
+	switch (want)
+	{
+	case RT_Win:
+	{
+		for (i = 0; i < DEBUG_WINLOSE_MAX_TRY; ++i)
+		{
+			RoundInfo_t_ResetexceptJp(info);
+			GameResult_DebugClearJp(info);
+			Matrix_u_reset(mxu);
+		    GameResult_3995_GenNormal(info,inst,mxu,betVal,matrixBet,idVec,gameId);
+			if (mxu->resultType == want)
+			{
+				return;
+			}
+		}
+		GenerationResult_GenerateLose(inst, mxu, idVec, gameId);
+		*matrixBet = 0;
+	}
+	break;
+	case RT_Lose:
+	{
+		for (i = 0; i < DEBUG_WINLOSE_MAX_TRY; ++i)
+		{
+			RoundInfo_t_ResetexceptJp(info);
+			GameResult_DebugClearJp(info);
+			Matrix_u_reset(mxu);
+			GameResult_3995_GenNormal(info, inst, mxu, betVal, matrixBet, idVec, gameId);
+			if (mxu->resultType == want)
+			{
+				return;
+			}
+		}
+		GenerationResult_GenerateLose(inst, mxu, idVec, gameId);
+		*matrixBet = 0;
+	}
+	break;
+	case RT_FreeWin:
+	{
+		Matrix_u_reset(mxu);
+		NatureAlg_GenRndMxu(inst->gameConfig.header.normalRollTableId, mxu, inst->gameConfig.header.rowCount);
+		
+		have = Matrix_u_getTypeNum(mxu, inst->gameConfig, inst->gameConfig.header.Scatter);
+		need = JRandFrom(3, 5);
+		if (have < need)
+		{
+			add = (uint8_t)(need - have);
+			Matrix_u_insertScatter(mxu, inst->gameConfig, add);
+		}
+		AssignWildMul_3995(mxu, inst, info->WildPosArray[0]);
+		*matrixBet = (int32_t)computeLineWildWins_3995(mxu, idVec, &inst->gameConfig, (uint32_t)gameId, info->WildPosArray[0]);
+		mxu->resultType = want;
+		GenerationResult_GenerateFree(info, betVal, inst, mxu, gameId);
+	}
+	break;
+	case RT_BonusWin:
+	{
+		Matrix_u_reset(mxu);
+		NatureAlg_GenRndMxu(inst->gameConfig.header.normalRollTableId, mxu, inst->gameConfig.header.rowCount);
+		have = Matrix_u_getTypeNum(mxu, inst->gameConfig, inst->gameConfig.header.Bonus);
+		need =3;
+		if (have < need)
+		{
+			add = (uint8_t)(need - have);
+			Matrix_u_insertBonus(mxu, inst->gameConfig, add);
+		}
+		AssignWildMul_3995(mxu, inst, info->WildPosArray[0]);
+		*matrixBet = (int32_t)computeLineWildWins_3995(mxu, idVec, &inst->gameConfig, (uint32_t)gameId, info->WildPosArray[0]);
+		mxu->resultType = want;
+		GenerationResult_GenerateBonus(info, betVal, inst, mxu, gameId);
+	}
+	break;
+	case RT_Jackpot:
+	{
+		Matrix_u_reset(mxu);
+		NatureAlg_GenRndMxu(inst->gameConfig.header.normalRollTableId, mxu, inst->gameConfig.header.rowCount);
+		have = Matrix_u_getTypeNum(mxu, inst->gameConfig, inst->gameConfig.header.Bonus);
+		need = 3;
+		if (have < need)
+		{
+			add = (uint8_t)(need - have);
+			Matrix_u_insertBonus(mxu, inst->gameConfig, add);
+		}
+		AssignWildMul_3995(mxu, inst, info->WildPosArray[0]);
+		*matrixBet = (int32_t)computeLineWildWins_3995(mxu, idVec, &inst->gameConfig, (uint32_t)gameId, info->WildPosArray[0]);
+		mxu->resultType = want;
+		GenerationResult_GenerateJackpot(info, betVal, inst, mxu, gameId);
+	}
+	break;
+	}
+}
+#endif

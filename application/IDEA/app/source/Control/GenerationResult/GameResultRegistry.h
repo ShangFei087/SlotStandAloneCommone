@@ -38,7 +38,9 @@ typedef void (*ApplyOutResForFreeFn)(OutResult_t* pRes, RoundInfo_t* info, int8_
 typedef void (*ApplyOutResByRoundFn)(OutResult_t* pRes, int8_t resType, RoundInfo_t* info, Matrix_u* Mxu, uint16_t* idVec);
 typedef int8_t* (*OutResToJsonFn)(OutResult_t* outRes, GameInstance_t* inst);
 typedef void (*OutResToSenvFn) (OutResult_t* outRes, GameInstance_t* inst, int32_t* res, GameInstanceId_t gameId);
+typedef void (*ApplyDebugModeFn)(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int32_t betVal, int32_t* matrixBet, uint16_t* idVec, GameInstanceId_t gameId);
 typedef struct
+
 {
 	GenNormalFn genNormal;
 	GenNormalWinFn genNormalWin;
@@ -51,7 +53,13 @@ typedef struct
 	ApplyOutResByRoundFn applyRound;
 	OutResToJsonFn outResJson;
 	OutResToSenvFn  outResSenv;
+	ApplyDebugModeFn applyDebug;
 } GameResultOps_t;
+
+#ifdef _DebugControlMode
+void GameResult_DebugClearJp(RoundInfo_t* info);
+void GameResult_DebugApplyFeature(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int32_t betVal, int32_t* matrixBet, uint16_t* idVec, GameInstanceId_t gameId, uint8_t freeSymbol, uint8_t freeNeed, uint8_t featureSymbol, uint8_t featureNeed);
+#endif
 
 int8_t GameResultRegistry_Register(GameInstanceId_t gameId, const GameResultOps_t* ops);
 const GameResultOps_t* GameResultRegistry_Get(GameInstanceId_t gameId);

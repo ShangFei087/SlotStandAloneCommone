@@ -42,6 +42,7 @@ uint8_t Matrix_u_getTypeNum(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, 
 void Matrix_u_reset(Matrix_u* pMatrix); // 清空盘面并重置为输局状态
 void Matrix_u_copy(Matrix_u* pDest, Matrix_u* pSrc); // 复制整盘矩阵（含结果类型）
 void Matrix_u_insertCol(Matrix_u* pMatrix, uint8_t type, uint8_t col); // 在指定列整列写入同一图标
+void Matrix_u_insertSymbolEx(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t type, uint8_t num, uint8_t skipExisting); //随机插入 num 个指定图标,skipExisting重复或者不重复
 void Matrix_u_insertSymbol(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t type, uint8_t num); // 随机不重复位置插入 num 个指定图标
 void Matrix_u_insertScatter(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t num); // 随机插入 num 个 Scatter
 void Matrix_u_insertBonus(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t num); // 随机插入 num 个 Bonus
@@ -104,6 +105,10 @@ typedef struct {
 	uint8_t nTotalFreeTime;
 	int32_t nRemainFreeBet;
 	uint16_t nFreeTotalWin;
+	int32_t nMatrixBet;      /* 触发局线奖倍数，等免费结束再入账 */
+	uint8_t triggerAcked;    /* 0：触发局尚未被 20102 确认，下一次 20101 原样重发 */
+	Matrix_u triggerMxu;     /* 触发盘，未确认时原样重发 */
+	uint16_t triggerIDVec[GE_MaxIDNum]; /* 触发局中奖线 */
 } FreeGameInfo_t;
 
 // FreeGameInfo_t 初始化/重置

@@ -94,34 +94,16 @@ void GenerateARound(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int3
 //应用调试模式
 void ApplyDebugMode(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int32_t betVal, int32_t* matrixBet, uint16_t* idVec, GameInstanceId_t gameId)
 {
-	//调试模式
 #ifdef _DebugControlMode
-	if (gDebugControlMode.mode == DCM_PointResData)
-	{
-		while (1)
-		{
-			RoundInfo_t_ResetexceptJp(info);
-			Matrix_u_reset(mxu);
-			GenerationResult_GenerateNormal(info, inst, mxu, betVal, matrixBet, idVec, gameId);
-#ifdef _IMHERE
-			
-#endif // _IMHERE
-			//全线计算
-			//matrixBet=Matrix_u_computerMatrix_243(mxu, idVec);
-			//有线计算
-			//* matrixBet = Matrix_u_computerMatrixById(mxu, idVec, &inst->gameConfig, (uint32_t)gameId, info);
-			
-			if (mxu->resultType == gDebugControlMode.resType)
-			{
-				break;
-			}
+	const GameResultOps_t* ops;
 
-			//折中方案，bug点:当彩金池已满,bonus奖无法调试出来
-			if (mxu->resultType == RT_Jackpot && gDebugControlMode.resType == RT_BonusWin)
-			{
-				break;
-			}
-		}
+	if (gDebugControlMode.mode != DCM_PointResData) return;
+	if (info == NULL || inst == NULL || mxu == NULL || matrixBet == NULL || idVec == NULL) return;
+
+	ops = GameResultRegistry_Get(gameId);
+	if (ops != NULL && ops->applyDebug != NULL)
+	{
+		ops->applyDebug(info, inst, mxu, betVal, matrixBet, idVec, gameId);
 	}
 #endif
 }
@@ -250,8 +232,11 @@ void GetNormalResult(player_data_item* pUserInfo, int32_t betVal, OutResult_t* o
 		outRes->openType = OT_Give;
 		*ret = 5;
 
-		/* 每局赠送结束后更新游标/剩余倍数并落盘，断电后可从下一局 nCurFreeIdx 继续 */
-		FreeGamePersist_Save(inst);
+		/* 含最后一局：先落盘等 20102 确认，避免回包丢失后游标超前 */
+		if (freegame_persist_has_snapshot(&inst->freeGameInfo))
+		{
+			FreeGamePersist_Save(inst);
+		}
 
 		return;
 	}
@@ -389,6 +374,10 @@ void GetNormalResult(player_data_item* pUserInfo, int32_t betVal, OutResult_t* o
 				inst->freeGameInfo.nTotalFreeTime = ri.nFreeNum;              // 记录免费总次数
 				inst->freeGameInfo.nRemainFreeBet = ri.nFreeBet;              // 记录剩余免费总倍数
 				inst->freeGameInfo.nFreeTotalWin = (uint16_t)ri.nFreeBet;     // 记录免费总赢分（16位存储）
+				inst->freeGameInfo.nMatrixBet = ri.nMatrixBet;                // 触发局线奖，等免费结束再入账
+				inst->freeGameInfo.triggerAcked = 0;                          // 等 20102 确认后再进赠送
+				Matrix_u_copy(&inst->freeGameInfo.triggerMxu, &mxu);
+				memcpy(inst->freeGameInfo.triggerIDVec, idVec, sizeof(inst->freeGameInfo.triggerIDVec));
 				//应用RoundInfo到outRes
 				ApplyMatrixToOutResByRound(outRes, RT_FreeWin, &ri, &mxu, idVec, gameId); // 写入免费触发输出
 				*ret = 2;                                                          // 返回免费触发编码

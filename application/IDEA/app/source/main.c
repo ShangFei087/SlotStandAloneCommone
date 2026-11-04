@@ -91,10 +91,10 @@ int32_t main(int32_t argc, char *argv[])
     //初始化调试
 	DebugControlMode_t debugMode;
     DebugControlMode_Init(&debugMode);
-	//debugMode.resType = RT_Win;
+	debugMode.resType = RT_Win;
 	//debugMode.resType = RT_Lose;
-	//debugMode.resType = RT_FreeWin;
-	debugMode.resType = RT_BonusWin;
+	debugMode.resType = RT_FreeWin;
+	//debugMode.resType = RT_BonusWin;
     //debugMode.resType = RT_Jackpot;
     //debugMode.jpType = JT_Mini;
     //debugMode.bonusType =0;
@@ -125,9 +125,9 @@ int32_t main(int32_t argc, char *argv[])
     OutResult_Init(&outres);
     uint32_t totalTime = 0; // 每台机子的总玩次数
 	//切换游戏
-    if (DLL_GameSwitch(3994))
+    if (DLL_GameSwitch(3995))
     {
-        gameId = 3994;
+        gameId = 3995;
     }
 
     if (gameId == GAME_ID_INVALID) 
@@ -150,7 +150,7 @@ int32_t main(int32_t argc, char *argv[])
     memset(giveBetVal, 0, sizeof(giveBetVal));
     for (int32_t i = 0; i < _TestMachineCount; ++i)
     {
-        testPlayers[i].Bet = 25;
+        testPlayers[i].Bet = 50;
     }
 
     int32_t ret = 0;
@@ -207,16 +207,24 @@ int32_t main(int32_t argc, char *argv[])
 
             if (outres.openType == OT_Normal)
             {
-                // 本地账户统计只在普通付费局更新；免费局收益已在触发局的 nTotalFreeBet 中结算。
-                TotalWin = betmultiple * (outres.nMatrixBet  + outres.nBonusBet)+ outres.nTotalJackpotBet;
+                /* 触发局线奖随免费结束一起入账，避免与最后一局重复加分 */
+                if (outres.resType == RT_FreeWin)
+                {
+                    TotalWin = betmultiple * outres.nBonusBet + outres.nTotalJackpotBet;
+                }
+                else
+                {
+                    TotalWin = betmultiple * (outres.nMatrixBet + outres.nBonusBet) + outres.nTotalJackpotBet;
+                }
                 pItem->Wins += TotalWin;
             }
             else
             {
-                //免费最后一局才加免费总得分
+                /* 免费最后一局：触发局线奖 + 免费总分一起入账 */
                 if (g_CurrentGameInstance->freeGameInfo.nTotalFreeTime == g_CurrentGameInstance->freeGameInfo.nCurFreeIdx)
                 {
-                    TotalWin = betmultiple * g_CurrentGameInstance->freeGameInfo.nFreeTotalWin;
+                    TotalWin = betmultiple * (g_CurrentGameInstance->freeGameInfo.nMatrixBet
+                        + (int32_t)g_CurrentGameInstance->freeGameInfo.nFreeTotalWin);
                     pItem->Wins += TotalWin;
                 }
             }

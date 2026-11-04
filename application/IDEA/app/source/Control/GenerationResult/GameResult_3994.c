@@ -118,22 +118,18 @@ void GameResult_3994_GenFree(RoundInfo_t* info, int32_t betVal, GameInstance_t* 
 		NatureAlg_GenRndMxu(inst->gameConfig.header.freeRollTableId, &mxu, inst->gameConfig.header.rowCount);
 		Matrix_u_copy(&tempMxu, &mxu);
 #ifdef _IMHERE
-		uint8_t tempdata[15] = { 1,5,8,1,9,5,1,1,4,3,4,3,6,7,1 };
+		uint8_t tempdata[15] = { 4,9,8,7,3,0,8,7,3,1,2,9,9,9,5 };
 		Matrix_u_setIntData(&tempMxu, inst->gameConfig, tempdata);
 #endif // _IMHERE
 
 
-		//如果有wild则一整列变成wild
+		// 只有第二行有 wild 才整列变成 wild
 		for (uint8_t i = 0; i < inst->gameConfig.header.colCount; i++)
 		{
-			for (int8_t j = 0; j < inst->gameConfig.header.rowCount; j++)
+			uint8_t index = i + inst->gameConfig.header.colCount; // j=1
+			if (Matrix_u_getIntData(&tempMxu, inst->gameConfig, index) == inst->gameConfig.header.Wild)
 			{
-				uint8_t index = i + (j * inst->gameConfig.header.colCount);
-				if (Matrix_u_getIntData(&tempMxu, inst->gameConfig, index) == inst->gameConfig.header.Wild)
-				{
-					Matrix_u_insertCol(&tempMxu, inst->gameConfig.header.Wild, i);
-					break;
-				}
+				Matrix_u_insertCol(&tempMxu, inst->gameConfig.header.Wild, i);
 			}
 		}
 
@@ -149,13 +145,16 @@ void GameResult_3994_GenFree(RoundInfo_t* info, int32_t betVal, GameInstance_t* 
 		uint8_t colCount = inst->gameConfig.header.colCount;
 		uint8_t wheelNum = inst->gameConfig.header.wheelChessNum;
 		uint8_t wild = inst->gameConfig.header.Wild;
+		uint8_t isChang = 0; //是否转换
+
 		for (uint8_t s = 0; s < 4; s++)
 		{
 			curHightSymbol = hightSymbols[s];
 			nextHightSymbol = hightSymbols[s + 1];
 			//判断4个方向，越界,wild,不是次一级不需要转换
-			for (uint8_t i = 0; i < inst->gameConfig.header.wheelChessNum; i++)
+			for (uint8_t i = 0; i < inst->gameConfig.header.wheelChessNum; )
 			{
+				isChang = 0;
 				if (Matrix_u_getIntData(&tempMxu, inst->gameConfig, i) == curHightSymbol)
 				{
 					uint8_t col = i % colCount;
@@ -167,6 +166,7 @@ void GameResult_3994_GenFree(RoundInfo_t* info, int32_t betVal, GameInstance_t* 
 						&& Matrix_u_getIntData(&tempMxu, inst->gameConfig, (uint8_t)dirindex) == nextHightSymbol)
 					{
 						tempMxu.dataArray[dirindex] = curHightSymbol;
+						isChang = 1;
 					}
 
 					// 下
@@ -176,6 +176,7 @@ void GameResult_3994_GenFree(RoundInfo_t* info, int32_t betVal, GameInstance_t* 
 						&& Matrix_u_getIntData(&tempMxu, inst->gameConfig, (uint8_t)dirindex) == nextHightSymbol)
 					{
 						tempMxu.dataArray[dirindex] = curHightSymbol;
+						isChang = 1;
 					}
 
 					// 左：必须在同一行
@@ -186,6 +187,7 @@ void GameResult_3994_GenFree(RoundInfo_t* info, int32_t betVal, GameInstance_t* 
 							&& Matrix_u_getIntData(&tempMxu, inst->gameConfig, (uint8_t)dirindex) == nextHightSymbol)
 						{
 							tempMxu.dataArray[dirindex] = curHightSymbol;
+							isChang = 1;
 						}
 					}
 
@@ -197,8 +199,18 @@ void GameResult_3994_GenFree(RoundInfo_t* info, int32_t betVal, GameInstance_t* 
 							&& Matrix_u_getIntData(&tempMxu, inst->gameConfig, (uint8_t)dirindex) == nextHightSymbol)
 						{
 							tempMxu.dataArray[dirindex] = curHightSymbol;
+							isChang = 1;
 						}
 					}
+				}
+
+				if (isChang == 0)
+				{
+					i++;
+				}
+				else
+				{
+					i = 0;
 				}
 			}
 		}
@@ -241,9 +253,9 @@ void GameResult_3994_GenBonus(RoundInfo_t* info, int32_t betVal, GameInstance_t*
 			NatureAlg_GenRndMxu(RewardRollTableId, &mxu, inst->gameConfig.header.rowCount);
 			Matrix_u_copy(&info->pFreeMxu[spinTime], &mxu);
 			//随机猩猩神像图标		//30%可以得猩猩神像
-			if (xingxingSymbolNum < 4 && JRandFrom(0, 10000) >3000)
+			uint8_t randxingxingcout = JRandFrom(1, 3);
+			if (xingxingSymbolNum + randxingxingcout <= 4 && JRandFrom(0, 10000) >3000)
 			{
-				uint8_t randxingxingcout = JRandFrom(1, 3);
 				Matrix_u_insertSymbol(&mxu, inst->gameConfig, xingxingSymbol, randxingxingcout);
 				xingxingSymbolNum += randxingxingcout;
 			}
@@ -581,3 +593,108 @@ void GameResult_3994_OutResToSenv(OutResult_t* outRes, GameInstance_t* inst, int
 		res[pos++] = outRes->nTotalJackpotBet;
 	}
 }
+
+#ifdef _DebugControlMode
+void GameResult_3994_ApplyDebugMode(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int32_t betVal, int32_t* matrixBet, uint16_t* idVec, GameInstanceId_t gameId)
+{
+	if (inst == NULL) return;
+	int32_t i;
+	uint8_t want;
+	uint8_t need;
+	uint8_t have;
+	uint8_t add;
+	want = gDebugControlMode.resType;
+	if (want != RT_Jackpot)
+	{
+		GameResult_DebugClearJp(info);
+	}
+
+	switch (want)
+	{
+	case RT_Win:
+	{
+		for (i = 0; i < DEBUG_WINLOSE_MAX_TRY; ++i)
+		{
+			RoundInfo_t_ResetexceptJp(info);
+			GameResult_DebugClearJp(info);
+			Matrix_u_reset(mxu);
+			NatureAlg_GenRndMxu(inst->gameConfig.header.normalRollTableId, mxu, inst->gameConfig.header.rowCount);
+			*matrixBet = Matrix_u_computerMatrixById(mxu, idVec, &inst->gameConfig, (uint32_t)gameId, info);
+			if (mxu->resultType == want)
+			{
+				return;
+			}
+		}
+		GenerationResult_GenerateLose(inst, mxu, idVec, gameId);
+		*matrixBet = 0;
+	}
+	break;
+	case RT_Lose:
+	{
+		for (i = 0; i < DEBUG_WINLOSE_MAX_TRY; ++i)
+		{
+			RoundInfo_t_ResetexceptJp(info);
+			GameResult_DebugClearJp(info);
+			Matrix_u_reset(mxu);
+			NatureAlg_GenRndMxu(inst->gameConfig.header.normalRollTableId, mxu, inst->gameConfig.header.rowCount);
+			*matrixBet = Matrix_u_computerMatrixById(mxu, idVec, &inst->gameConfig, (uint32_t)gameId, info);
+			if (mxu->resultType == want)
+			{
+				return;
+			}
+		}
+		GenerationResult_GenerateLose(inst, mxu, idVec, gameId);
+		*matrixBet = 0;
+	}
+	break;
+	case RT_FreeWin:
+	{
+		Matrix_u_reset(mxu);
+		NatureAlg_GenRndMxu(inst->gameConfig.header.normalRollTableId, mxu, inst->gameConfig.header.rowCount);
+		have = Matrix_u_getTypeNum(mxu, inst->gameConfig, inst->gameConfig.header.Scatter);
+		need = JRandFrom(3, 5);
+		if (have < need)
+		{
+			add = (uint8_t)(need - have);
+			Matrix_u_insertScatter(mxu, inst->gameConfig, add);
+		}
+		*matrixBet = Matrix_u_computerMatrixById(mxu, idVec, &inst->gameConfig, (uint32_t)gameId, info);
+		mxu->resultType = want;
+		GenerationResult_GenerateFree(info, betVal, inst, mxu, gameId);
+	}
+	break;
+	case RT_BonusWin:
+	{
+		Matrix_u_reset(mxu);
+		NatureAlg_GenRndMxu(inst->gameConfig.header.normalRollTableId, mxu, inst->gameConfig.header.rowCount);
+		have = Matrix_u_getTypeNum(mxu, inst->gameConfig, inst->gameConfig.header.Bonus);
+		need = 3;
+		if (have < need)
+		{
+			add = (uint8_t)(need - have);
+			Matrix_u_insertBonus(mxu, inst->gameConfig, add);
+		}
+		*matrixBet = Matrix_u_computerMatrixById(mxu, idVec, &inst->gameConfig, (uint32_t)gameId, info);
+		mxu->resultType = want;
+		GenerationResult_GenerateBonus(info, betVal, inst, mxu, gameId);
+	}
+	break;
+	case RT_Jackpot:
+	{
+		Matrix_u_reset(mxu);
+		NatureAlg_GenRndMxu(inst->gameConfig.header.normalRollTableId, mxu, inst->gameConfig.header.rowCount);
+		have = Matrix_u_getTypeNum(mxu, inst->gameConfig, inst->gameConfig.header.Bonus);
+		need = 3;
+		if (have < need)
+		{
+			add = (uint8_t)(need - have);
+			Matrix_u_insertBonus(mxu, inst->gameConfig, add);
+		}
+		*matrixBet = Matrix_u_computerMatrixById(mxu, idVec, &inst->gameConfig, (uint32_t)gameId, info);
+		mxu->resultType = want;
+		GenerationResult_GenerateJackpot(info, betVal, inst, mxu, gameId);
+	}
+	break;
+	}
+}
+#endif

@@ -14,7 +14,7 @@ typedef uint32_t GameInstanceId_t;			// 游戏实例 ID（取值范围）
 #define COL_MAX 5							// 列数
 #define ROLLTABEL_COL_MAX  100				// 每局滚轮表列数上限
 #define Score_Scale  1000					// 分数缩放系数
-
+#define DEBUG_WINLOSE_MAX_TRY 100			//debug循环 
 // 调试模式枚举
 #define DCM_Normal 0
 #define DCM_PointResData 1

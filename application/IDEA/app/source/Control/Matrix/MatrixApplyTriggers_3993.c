@@ -5,31 +5,30 @@ void MatrixApplyTriggers_3993(Matrix_u* pMatrix, SlotGameConfig_t* gameConfig, u
     (void)gameId;
     (void)pLocalWinBet;
     (void)info;
-    uint8_t scatterCount = 0;
-    uint8_t _bonusCount = 0;
+    if (pMatrix == NULL || gameConfig == NULL) return;
 
-    for (uint8_t i = 0; i < gameConfig->header.lineCount; ++i)
-    {
-        if (pMatrix->dataArray[i] == gameConfig->header.Scatter)
-        {
-            ++scatterCount;
-        }
-    }
-    if (scatterCount >= 3)
-    {
-        pMatrix->resultType = RT_FreeWin;
-    }
+    uint8_t scatterCount = 0;
+    uint8_t bonusCount = 0;
 
     for (uint8_t i = 0; i < gameConfig->header.wheelChessNum; ++i)
     {
+        if (pMatrix->dataArray[i] == gameConfig->header.Scatter)
+            ++scatterCount;
         if (pMatrix->dataArray[i] == gameConfig->header.Bonus)
-        {
-            ++_bonusCount;
-        }
+            ++bonusCount;
     }
-    if (_bonusCount >= 6)
+    if (scatterCount >= 3)
+        pMatrix->resultType = RT_FreeWin;
+    if (bonusCount >= 6)
     {
-        pMatrix->resultType = RT_BonusWin;
+        if (info != NULL && info->nJPCount > 0)
+        {
+            pMatrix->resultType = RT_Jackpot;
+        }
+        else
+        {
+            pMatrix->resultType = RT_BonusWin;
+        }
     }
 }
 
@@ -50,8 +49,8 @@ uint32_t computeLineFreeWins_3993(Matrix_u* pMatrix, uint16_t* idVec, SlotGameCo
     uint32_t nLocalWinBet = 0;
     CheckOnLineResult_t clr;
     uint8_t idVecCount = 0;
-    int8_t wildMultiplied = 0;//wild����
-    // �������������н�
+    int8_t wildMultiplied = 0;
+  
     for (uint8_t i = 0; i < gameConfig->header.lineCount; ++i)
     {
         wildMultiplied = 0;
@@ -62,7 +61,7 @@ uint32_t computeLineFreeWins_3993(Matrix_u* pMatrix, uint16_t* idVec, SlotGameCo
         {
             if (clr.bHasWild)
             {
-				for (uint8_t k = 0; k < 5; ++k)
+				for (uint8_t k = 0; k < clr.nEliminateNum; ++k)
 				{
                     int Pos = clr.posVec[k];
 					if (pMatrix->dataArray[Pos] == gameConfig->header.Wild)
@@ -78,7 +77,6 @@ uint32_t computeLineFreeWins_3993(Matrix_u* pMatrix, uint16_t* idVec, SlotGameCo
             }
            
 
-            // ID ���룺ǧλ=�ߺţ���λ=����������ʮλ/��λ=ͼ������
             uint32_t nID = ((uint32_t)i * 1000u) + ((uint32_t)clr.nEliminateNum * 100u) + (uint32_t)clr.nAvailChessType;
 
             pMatrix->resultType = RT_Win; // RT_Win
