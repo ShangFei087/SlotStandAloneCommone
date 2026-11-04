@@ -26,7 +26,7 @@ static TableControlState gTableControl = {
 		500,
 		100,
 		200,
-		300,
+		500,
 		500,
 		100,
 		100,
@@ -174,8 +174,10 @@ static void TableControl_AccumulatePaid(int32_t betVal, const RoundInfo_t* ri, i
 	}
 	else if (ri->resType == RT_Jackpot)
 	{
-		gTableControl.stats.paidJackpotBonus += (int64_t)betVal * ri->nBonusBet;
+		int64_t jpBonus = (int64_t)betVal * ri->nBonusBet;
+		gTableControl.stats.paidJackpotBonus += jpBonus;
 		gTableControl.stats.paidJackpot += jpBet;
+		gTableControl.stats.paidBonus += jpBonus + jpBet;
 	}
 
 	// 同步窗口统计（用于闭环调参）。
@@ -190,8 +192,10 @@ static void TableControl_AccumulatePaid(int32_t betVal, const RoundInfo_t* ri, i
 	}
 	else if (ri->resType == RT_Jackpot)
 	{
-		gTableControl.runtime.windowPaidJackpotBonus += (int64_t)betVal * ri->nBonusBet;
+		int64_t jpBonus = (int64_t)betVal * ri->nBonusBet;
+		gTableControl.runtime.windowPaidJackpotBonus += jpBonus;
 		gTableControl.runtime.windowPaidJackpot += jpBet;
+		gTableControl.runtime.windowPaidBonus += jpBonus + jpBet;
 	}
 }
 
@@ -329,11 +333,9 @@ static void TableControl_TryAdaptiveAdjust(const RtpProfileConfig* activeProfile
 {
 	int32_t targetFreeRtp = 0; // Free 分项目标 RTP
 	int32_t targetBonusRtp = 0; // Bonus 分项目标 RTP
-	int32_t targetJackpotRtp = 0; // Jackpot 分项目标 RTP
 	int32_t curFreeRtp = 0; // Free 分项当前 RTP
-	int32_t curBonusRtp = 0; // Bonus 分项当前 RTP
-	int32_t curJackpotRtp = 0; // Jackpot 分项当前 RTP
-	int64_t windowBonusPaid = 0; // Bonus 口径实际派彩（含 Jackpot 局内 Bonus）
+	int32_t curBonusRtp = 0; // Bonus 分项当前 RTP（含彩金）
+	int64_t windowBonusPaid = 0; // 大奖口径实际派彩（含 JP 局大奖 + 彩金）
 
 	if (activeProfile == NULL) return; // 无配置时不调参
 	if (gTableControl.runtime.windowRounds < gTableControl.tuning.adjustWindowRounds) return; // 未到大小时不调参
@@ -345,11 +347,9 @@ static void TableControl_TryAdaptiveAdjust(const RtpProfileConfig* activeProfile
 
 	targetFreeRtp = TableControl_GetShareTargetPermyriad(activeProfile->rtpPermyriad, activeProfile->freeSharePermyriad);
 	targetBonusRtp = TableControl_GetShareTargetPermyriad(activeProfile->rtpPermyriad, activeProfile->bonusSharePermyriad);
-	targetJackpotRtp = TableControl_GetShareTargetPermyriad(activeProfile->rtpPermyriad, activeProfile->jackpotSharePermyriad);
 	curFreeRtp = (int32_t)(gTableControl.runtime.windowPaidFree * 10000 / gTableControl.runtime.windowBet);
-	windowBonusPaid = gTableControl.runtime.windowPaidBonus + gTableControl.runtime.windowPaidJackpotBonus;
+	windowBonusPaid = gTableControl.runtime.windowPaidBonus;
 	curBonusRtp = (int32_t)(windowBonusPaid * 10000 / gTableControl.runtime.windowBet);
-	curJackpotRtp = (int32_t)(gTableControl.runtime.windowPaidJackpot * 10000 / gTableControl.runtime.windowBet);
 
 	if (curFreeRtp + gTableControl.tuning.adjustDeadbandPermyriad < targetFreeRtp)
 	{
@@ -367,15 +367,6 @@ static void TableControl_TryAdaptiveAdjust(const RtpProfileConfig* activeProfile
 	else if (curBonusRtp > targetBonusRtp + gTableControl.tuning.adjustDeadbandPermyriad)
 	{
 		gTableControl.runtime.adaptiveBonusPassDelta -= gTableControl.tuning.adjustStepPermyriad;
-	}
-
-	if (curJackpotRtp + gTableControl.tuning.adjustDeadbandPermyriad < targetJackpotRtp)
-	{
-		gTableControl.runtime.adaptiveJackpotPassDelta += gTableControl.tuning.adjustStepPermyriad;
-	}
-	else if (curJackpotRtp > targetJackpotRtp + gTableControl.tuning.adjustDeadbandPermyriad)
-	{
-		gTableControl.runtime.adaptiveJackpotPassDelta -= gTableControl.tuning.adjustStepPermyriad;
 	}
 
 	if (gTableControl.runtime.adaptiveFreePassDelta > gTableControl.tuning.adaptiveDeltaMax) gTableControl.runtime.adaptiveFreePassDelta = gTableControl.tuning.adaptiveDeltaMax;
@@ -404,7 +395,7 @@ static void TableControl_InjectFourPools(int32_t totalBet, const RtpProfileConfi
 	int32_t baseSharePermyriad = 2500; // 默认 Base 占比
 	int32_t freeSharePermyriad = 2000; // 默认 Free 占比
 	int32_t bonusSharePermyriad = 5000; // 默认 Bonus 占比
-	int32_t jackpotSharePermyriad = 500; // 默认 本地Jackpot 占比
+	int32_t jackpotSharePermyriad = 0; // 默认本地 Jackpot 占比（0=并入 Bonus）
 	int32_t netJackpotSharePermyriad = 0; // 默认联网 Jackpot 占比
 	int64_t numerator = 0; // 注入分子临时值（带余数）
 
@@ -658,11 +649,12 @@ int32_t TableControl_GetShotResult(player_data_item* pUserInfo, int32_t betVal, 
 			int64_t jackpotBonusPaidAmount = 0;
 			int64_t jackpotPaidAmount = 0;
 			int64_t matrixPaidAmount = 0;
+			int64_t bonusPaidAmount = 0;
 
 			jackpotBonusPaidAmount = (int64_t)betVal * ri->nBonusBet;
 			matrixPaidAmount = (int64_t)betVal * ri->nMatrixBet;
 
-			// 先做彩金区间校验（未扣池，失败无需回补）。
+			// 彩金展示区间（未扣池，失败无需回补）。
 			if (jpBet != NULL && *jpBet > 0)
 			{
 				jackpotPaidAmount = *jpBet;
@@ -682,7 +674,6 @@ int32_t TableControl_GetShotResult(player_data_item* pUserInfo, int32_t betVal, 
 				}
 			}
 
-			// 区间通过后扣触发局线奖。
 			if (matrixPaidAmount > 0)
 			{
 				if (!TableControl_SoftPoolAllowAndConsume(&gTableControl.runtime.basePool, matrixPaidAmount, TotalBet, gTableControl.tuning.baseDebtBetFactor, gTableControl.tuning.softPoolScaleBase))
@@ -693,17 +684,11 @@ int32_t TableControl_GetShotResult(player_data_item* pUserInfo, int32_t betVal, 
 				}
 			}
 
-			// 对本地彩金中生成的 bonusbet 做 Bonus 池判断。
-			if (jackpotBonusPaidAmount > 0)
+			/* 大奖倍数 + 彩金一并扣 Bonus 池（彩金不再单独占预算）。 */
+			bonusPaidAmount = jackpotBonusPaidAmount + jackpotPaidAmount;
+			if (bonusPaidAmount > 0)
 			{
-				//应该不用bonus最大最小倍数判断，暂时保留接口
-				/*if (jackpotBonusPaidAmount < (int64_t)activeProfile->bonusMinBet * TotalBet || jackpotBonusPaidAmount > (int64_t)activeProfile->bonusMaxBet * TotalBet)
-				{
-					gTableControl.stats.bonusRejectByRange++;
-					TableControl_RejectJackpotAndRefund(jpType, jpBet);
-					return 0;
-				}*/
-				if (!TableControl_SoftPoolAllowAndConsume(&gTableControl.runtime.bonusPool, jackpotBonusPaidAmount, TotalBet, gTableControl.tuning.bonusDebtBetFactor, gTableControl.tuning.softPoolScaleBonus))
+				if (!TableControl_SoftPoolAllowAndConsume(&gTableControl.runtime.bonusPool, bonusPaidAmount, TotalBet, gTableControl.tuning.bonusDebtBetFactor, gTableControl.tuning.softPoolScaleBonus))
 				{
 					if (matrixPaidAmount > 0)
 					{
@@ -717,35 +702,18 @@ int32_t TableControl_GetShotResult(player_data_item* pUserInfo, int32_t betVal, 
 
 			if (jpBet != NULL && *jpBet > 0)
 			{
-				if (!TableControl_SoftPoolAllowAndConsume(&gTableControl.runtime.jackpotPool, jackpotPaidAmount, TotalBet, gTableControl.tuning.jackpotDebtBetFactor, gTableControl.tuning.softPoolScaleJackpot))
-				{
-					if (matrixPaidAmount > 0)
-					{
-						gTableControl.runtime.basePool += matrixPaidAmount;
-					}
-					if (jackpotBonusPaidAmount > 0)
-					{
-						gTableControl.runtime.bonusPool += jackpotBonusPaidAmount;
-					}
-					gTableControl.stats.jackpotRejectByTargetPool++;
-					TableControl_RejectJackpotAndRefund(jpType, jpBet);
-					return 0;
-				}
-
 				jackpotPassPermyriad = (gTableControl.runtime.overrideJackpotPass >= 0) ? gTableControl.runtime.overrideJackpotPass : activeProfile->jackpotPassPermyriad;
 				jackpotPassPermyriad = TableControl_ClampPass(jackpotPassPermyriad + gTableControl.runtime.adaptiveJackpotPassDelta);
 				if (!TableControl_HitPassRate(jackpotPassPermyriad))
 				{
-					// 概率拒绝：已扣的 Base/Bonus/Jackpot 一并回补。
 					if (matrixPaidAmount > 0)
 					{
 						gTableControl.runtime.basePool += matrixPaidAmount;
 					}
-					if (jackpotBonusPaidAmount > 0)
+					if (bonusPaidAmount > 0)
 					{
-						gTableControl.runtime.bonusPool += jackpotBonusPaidAmount;
+						gTableControl.runtime.bonusPool += bonusPaidAmount;
 					}
-					gTableControl.runtime.jackpotPool += jackpotPaidAmount;
 					gTableControl.stats.jackpotRejectByPassRate++;
 					TableControl_RejectJackpotAndRefund(jpType, jpBet);
 					return 0;

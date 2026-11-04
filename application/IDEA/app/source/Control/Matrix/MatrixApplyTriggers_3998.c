@@ -42,7 +42,7 @@ void MatrixApplyTriggers_3998(Matrix_u* pMatrix, SlotGameConfig_t* gameConfig, u
 		}
 		else
 		{
-			if (randnum < 4000)
+			if (randnum < 5000)
 			{
 				pMatrix->resultType = RT_BonusWin;
 			}

@@ -653,11 +653,7 @@ static void SenvReadCallback(qs_senv *pSenv, qs_json *json)
 
 		if (outres.openType == OT_Normal)
 		{
-			BOOL xret = player_bets_info_update(player_id, totalbet, 0);
-			if (xret)
-			{
-				
-			}
+			player_bets_info_update(player_id, totalbet, 0);
 		}
 
 		//调用游戏算法生成结果
@@ -706,7 +702,7 @@ static void SenvReadCallback(qs_senv *pSenv, qs_json *json)
 		else {
 			res[0] = -1;
 			res[1] = 0;
-		}
+		}  
 
 		// 删除旧的data字段
 		qs_json_DeleteItemFromObject(json, "data");

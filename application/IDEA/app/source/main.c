@@ -104,11 +104,11 @@ int32_t main(int32_t argc, char *argv[])
 
     // 设置当前区域+RTP档位（这里使用国内 99.2 档）。
     DLL_SetRtpDifficulty(RTP_REGION_DOMESTIC, 9850);   // 可选：先固定区域并使用该区域默认基准
-    //DLL_SetDifficultyLevel(1); // 难度1 总RTP:97.5  baseRTP:29.25  freeRTP:19.50  bonusRTP:4387  jackpotRTP:487
-    //DLL_SetDifficultyLevel(2); // 难度2 总RTP:98.0  baseRTP:29.40  freeRTP:19.60  bonusRTP:4410  jackpotRTP:490
-    //DLL_SetDifficultyLevel(3); // 难度3 总RTP:98.5  baseRTP:29.55  freeRTP:19.70  bonusRTP:4432  jackpotRTP:492
-    //DLL_SetDifficultyLevel(4); // 难度4 总RTP:99.0  baseRTP:29.70  freeRTP:19.80  bonusRTP:4455  jackpotRTP:495
-    //DLL_SetDifficultyLevel(5); // 难度5 总RTP:99.5  baseRTP:29.85  freeRTP:19.90  bonusRTP:4477  jackpotRTP:497
+    //DLL_SetDifficultyLevel(1); // 难度1 总RTP:97.5  baseRTP:29.25  freeRTP:19.50  bonusRTP:48.75（含彩金）
+    //DLL_SetDifficultyLevel(2); // 难度2 总RTP:98.0  baseRTP:29.40  freeRTP:19.60  bonusRTP:49.00（含彩金）
+    DLL_SetDifficultyLevel(3); // 难度3 总RTP:98.5  baseRTP:29.55  freeRTP:19.70  bonusRTP:49.25（含彩金）
+    //DLL_SetDifficultyLevel(4); // 难度4 总RTP:99.0  baseRTP:29.70  freeRTP:19.80  bonusRTP:49.50（含彩金）
+    //DLL_SetDifficultyLevel(5); // 难度5 总RTP:99.5  baseRTP:29.85  freeRTP:19.90  bonusRTP:49.75（含彩金）
     //设置免费/Bonus概率覆盖（-1 表示不覆盖，沿用档位默认）。
     //DLL_SetRtpPassOverride(9920, 9920);// 99.2  
     //DLL_SetRtpPassOverride(9980, 9980);//99.8
@@ -150,7 +150,7 @@ int32_t main(int32_t argc, char *argv[])
     memset(giveBetVal, 0, sizeof(giveBetVal));
     for (int32_t i = 0; i < _TestMachineCount; ++i)
     {
-        testPlayers[i].Bet = 20;
+        testPlayers[i].Bet = 160;
     }
 
     int32_t ret = 0;
@@ -330,14 +330,14 @@ int32_t main(int32_t argc, char *argv[])
         if (JackPotProb > 0.0f) JackpotPerHitRTP = JackpotRTP / JackPotProb;
         if (JackPotOnlineProb > 0.0f) JackpotOnlinePerHitRTP = JackpotOnlineRTP / JackPotOnlineProb;
 
-        sprintf(RTPStr, "BaseRTP:%f FreeRTP:%f BounsRTP:%f JackpotRTP:%f JackpotOnlineRTP:%f TotalRTP:%f TotalRTPByParts:%f " ,
+        sprintf(RTPStr, "BaseRTP:%f FreeRTP:%f BounsRTP:%f JackpotRTP(ref):%f JackpotOnlineRTP:%f TotalRTP:%f TotalRTPByParts:%f " ,
             BaseRTP,
             FreeRTP,
             BounsRTP,
             JackpotRTP,
             JackpotOnlineRTP,
             TotalRTP,
-            BaseRTP + FreeRTP + BounsRTP + JackpotRTP + JackpotOnlineRTP
+            BaseRTP + FreeRTP + BounsRTP + JackpotOnlineRTP
        );
         QS_LOG("%s\n", RTPStr); 
         QS_LOG("\r\n");

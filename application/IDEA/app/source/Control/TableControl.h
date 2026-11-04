@@ -10,9 +10,9 @@ typedef struct TableControlStats {
 	int64_t totalFishValue;          // 累计候选理论支付值
 	int64_t paidBase;                // Base 实际派彩累计（金额口径）
 	int64_t paidFree;                // Free 实际派彩累计（金额口径）
-	int64_t paidBonus;               // Bonus 实际派彩累计（金额口径）
-	int64_t paidJackpotBonus;        // Jackpot 局内 Bonus 实际派彩累计（金额口径）
-	int64_t paidJackpot;             // Jackpot 实际派彩累计（金额口径）
+	int64_t paidBonus;               // 大奖实际派彩累计（含 JP 局大奖倍数 + 彩金）
+	int64_t paidJackpotBonus;        // Jackpot 局内大奖倍数（参考拆分）
+	int64_t paidJackpot;             // 彩金池实发（参考拆分，已计入 paidBonus）
 	int64_t paidNetJackpot;          // 联网 Jackpot 实际派彩累计（金额口径）
 	int64_t netJackpotHitCount;      // 联网 Jackpot 命中次数
 	int64_t netJackpotOverBudgetCount; // 联网 Jackpot 超预算次数（命中时预算池不足）
@@ -46,8 +46,8 @@ typedef struct TableControlRuntime {
 
 	int64_t basePool;                  // Base 目标池（RT_Win 放行判定）
 	int64_t freePool;                  // Free 目标池（RT_FreeWin 放行判定）
-	int64_t bonusPool;                 // Bonus 目标池（RT_BonusWin 放行判定）
-	int64_t jackpotPool;               // 本地 Jackpot 目标池
+	int64_t bonusPool;                 // 大奖目标池（RT_BonusWin / RT_Jackpot，含彩金）
+	int64_t jackpotPool;               // 本地 Jackpot 目标池（份额为 0，仅保留字段）
 	int64_t netJackpotPool;            // 联网 Jackpot 预算池
 	int64_t basePoolRemainder;         // Base 目标池注入余量
 	int64_t freePoolRemainder;         // Free 目标池注入余量

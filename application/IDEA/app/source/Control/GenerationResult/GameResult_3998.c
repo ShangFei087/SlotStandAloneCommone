@@ -54,9 +54,6 @@ void GameResult_3998_GenBonus(RoundInfo_t* info, int32_t betVal, GameInstance_t*
 	}
 	uint32_t randNum = 0;
 	uint16_t bonusMulpitly = 0;
-	uint16_t bonusMulpitlyArray[4] = { 300,400,500,600 };
-
-
 
 #ifdef _DebugControlMode
 	if (gDebugControlMode.mode == DCM_PointResData)
@@ -215,7 +212,7 @@ void GameResult_3998_GenBonus(RoundInfo_t* info, int32_t betVal, GameInstance_t*
 				{
 					// 大奖游戏
 					info->nBonusType = 3;
-					randNum = JRandFrom(200, 700);
+					randNum = JRandFrom(350, 500);
 					bonusMulpitly = randNum;
 					info->BlindSymbol = bonusMulpitly; //代替一下
 					info->nBonusBet = inst->gameConfig.header.lineCount * bonusMulpitly;
@@ -351,7 +348,7 @@ void GameResult_3998_GenBonus(RoundInfo_t* info, int32_t betVal, GameInstance_t*
 			else
 			{
 				info->nBonusType = 3;
-				randNum = JRandFrom(350, 700);
+				randNum = JRandFrom(350, 500);
 				bonusMulpitly = randNum;
 				info->nBonusBet = inst->gameConfig.header.lineCount * bonusMulpitly;
 				info->BlindSymbol = bonusMulpitly; //代替一下
@@ -372,7 +369,7 @@ void GameResult_3998_GenJackpot(RoundInfo_t* info, int32_t betVal, GameInstance_
 	uint32_t randNum = 0;
 	uint16_t bonusMulpitly = 0;
 
-	randNum = JRandFrom(350, 700);
+	randNum = JRandFrom(350, 480);
 	bonusMulpitly = randNum;
 	info->nBonusBet = inst->gameConfig.header.lineCount * bonusMulpitly;
 	info->BlindSymbol = bonusMulpitly; //代替一下

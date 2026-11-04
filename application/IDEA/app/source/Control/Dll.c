@@ -449,7 +449,7 @@ void DLL_GetGameResultById(player_data_item* pUserInfo, int32_t betValue, OutRes
 	if (outRes->openType == OT_Normal) {
 		g_GameManager.debugInfo.dwBaseWinScore += (uint32_t)(betValue * outRes->nMatrixBet);
 		g_GameManager.debugInfo.dwFreeWinScore += (uint32_t)(betValue * outRes->nTotalFreeBet);
-		g_GameManager.debugInfo.dwBonusWinScore += (uint32_t)(betValue * outRes->nBonusBet);
+		g_GameManager.debugInfo.dwBonusWinScore += (uint32_t)(betValue * outRes->nBonusBet + outRes->nTotalJackpotBet);
 		g_GameManager.debugInfo.dwJackpotWinScore += (uint32_t)outRes->nTotalJackpotBet;
 		RtpBucketReport_OnRound(betValue, inst->gameConfig.header.lineCount, outRes);
 	}

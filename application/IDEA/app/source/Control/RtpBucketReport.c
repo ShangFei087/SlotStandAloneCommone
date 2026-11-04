@@ -179,13 +179,17 @@ void RtpBucketReport_OnRound(int32_t betValue, int32_t lineCount, const OutResul
 	}
 	case RT_Jackpot:
 	{
-		/* JP 局实拿 = 彩金池 + 局内 Bonus（与 paidJackpot + paidJackpotBonus 对齐） */
 		int32_t jpType = PickPrimaryJpType(outRes);
-		uint64_t win = (uint64_t)outRes->nTotalJackpotBet;
-		if (outRes->nBonusBet > 0)
-			win += (uint64_t)betValue * (uint64_t)outRes->nBonusBet;
+		uint64_t jpWin = (uint64_t)outRes->nTotalJackpotBet;
+		uint64_t bonusWin = (uint64_t)betValue * (uint64_t)outRes->nBonusBet + jpWin;
+		double mul = (totalBet > 0) ? ((double)bonusWin / (double)totalBet) : 0.0;
+		int32_t idx = PickBonusBucket(mul);
+
 		if (jpType < JT_Major || jpType > JT_Mini) jpType = JT_Mini;
-		Bucket_Add(&gJackpot[jpType], totalBet, win);
+		/* 大奖桶：大奖倍数 + 彩金（计入总 RTP） */
+		Bucket_Add(&gBonus[idx], totalBet, bonusWin);
+		/* 参考桶：只记彩金池实发 */
+		Bucket_Add(&gJackpot[jpType], totalBet, jpWin);
 		AttributeTriggerMatrixToNormal(betValue, invLine, outRes);
 		break;
 	}
@@ -255,7 +259,6 @@ void RtpBucketReport_Print(void)
 	for (i = 0; i < NORMAL_BUCKET_COUNT; ++i) Bucket_Accum(&grand, &gNormal[i]);
 	for (i = 0; i < BONUS_BUCKET_COUNT; ++i) Bucket_Accum(&grand, &gBonus[i]);
 	for (i = 0; i < FREE_BUCKET_COUNT; ++i) Bucket_Accum(&grand, &gFree[i]);
-	for (i = 0; i < JP_BUCKET_COUNT; ++i) Bucket_Accum(&grand, &gJackpot[i]);
 
 	totalRounds = grand.count;
 	totalBetAll = grand.betSum;
@@ -284,7 +287,7 @@ void RtpBucketReport_Print(void)
 		(long long)totalBetAll,
 		(long long)totalWinAll,
 		totalRtp);
-	QS_LOG("BaseRTP:%.2f%%  BonusRTP:%.2f%%  FreeRTP:%.2f%%  JackpotRTP:%.2f%%\n",
+	QS_LOG("BaseRTP:%.2f%%  BonusRTP:%.2f%%  FreeRTP:%.2f%%  JackpotRTP(ref):%.2f%%\n",
 		normalRtp, bonusRtp, freeRtp, jpRtp);
 	QS_LOG("%-14s %10s %14s %14s %10s %10s %10s\n",
 		"Type", "Cnt", "Bet", "Win", "AvgMul", "Prob%", "RTP%");
@@ -294,7 +297,7 @@ void RtpBucketReport_Print(void)
 
 	PrintGroup("Normal", gNormal, NORMAL_BUCKET_COUNT, kNormalNames, totalRounds, totalBetAll, &normalSub);
 	PrintGroup("Bonus", gBonus, BONUS_BUCKET_COUNT, kBonusNames, totalRounds, totalBetAll, &bonusSub);
-	PrintGroup("Jackpot", gJackpot, JP_BUCKET_COUNT, kJpNames, totalRounds, totalBetAll, &jpSub);
+	PrintGroup("Jackpot (ref, included in Bonus)", gJackpot, JP_BUCKET_COUNT, kJpNames, totalRounds, totalBetAll, &jpSub);
 	PrintGroup("Free", gFree, FREE_BUCKET_COUNT, kFreeNames, totalRounds, totalBetAll, &freeSub);
 
 	QS_LOG("--- Total ---\n");

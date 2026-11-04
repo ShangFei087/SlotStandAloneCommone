@@ -184,8 +184,8 @@ typedef struct {
 	uint32_t dwJackpotOnlineTime;		// Jackpot 在线发生次数/时间
 	uint32_t dwBaseWinScore;				// 基础赢分
 	uint32_t dwFreeWinScore;				// 免费赢分
-	uint32_t dwBonusWinScore;			// Bonus 赢分
-	uint32_t dwJackpotWinScore;			// Jackpot 赢分
+	uint32_t dwBonusWinScore;			// 大奖赢分（含彩金）
+	uint32_t dwJackpotWinScore;			// 彩金赢分（参考，已计入 dwBonusWinScore）
 	uint32_t dwJackpotOnlineWinScore;    // Jackpot 在线赢分
 	uint32_t dwFreeGameBetError;			// 免费游戏下注错误计数
 } DebugInfo;

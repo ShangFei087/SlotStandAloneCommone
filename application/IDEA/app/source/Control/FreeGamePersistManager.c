@@ -63,22 +63,17 @@ void freegame_persist_slot_unpack(GameInstance_t* inst, const FreeGamePersistSlo
 
 int32_t freegame_persist_find_slot_for_game(GameInstanceId_t gameId)
 {
-    for (int32_t i = 0; i < GAME_INSTANCE_ID_MAX; i++) {
-        if (g_FreeGamePersistManager.slots[i].slotMagic == FREE_GAME_PERSIST_SLOT_MAGIC &&
-            g_FreeGamePersistManager.slots[i].gameId == gameId) {
-            return i;
-        }
+    const FreeGamePersistSlot_t* s = &g_FreeGamePersistManager.slots[0];
+    if (s->slotMagic == FREE_GAME_PERSIST_SLOT_MAGIC && s->gameId == gameId) {
+        return 0;
     }
     return -1;
 }
 
 int32_t freegame_persist_find_empty_slot(void)
 {
-    for (int32_t i = 0; i < GAME_INSTANCE_ID_MAX; i++) {
-        if (g_FreeGamePersistManager.slots[i].slotMagic != FREE_GAME_PERSIST_SLOT_MAGIC) 
-        {
-            return i;
-        }
+    if (g_FreeGamePersistManager.slots[0].slotMagic != FREE_GAME_PERSIST_SLOT_MAGIC) {
+        return 0;
     }
     return -1;
 }
@@ -97,7 +92,7 @@ void FreeGamePersist_Init(void)
         QS_LOG("\r\n gameId : %d", g_FreeGamePersistManager.slots[0].gameId);
         QS_LOG("\r\n nBetVal : %d", g_FreeGamePersistManager.slots[0].nBetVal);
         QS_LOG("\r\n nCurFreeIdx : %d", g_FreeGamePersistManager.slots[0].nCurFreeIdx);
-        QS_LOG("\r\n nRemainFreeBet : %d", g_FreeGamePersistManager.slots[0].nTotalFreeTime);
+        QS_LOG("\r\n nRemainFreeBet : %d", g_FreeGamePersistManager.slots[0].nRemainFreeBet);
         QS_LOG("\r\n nFreeBet : %d", g_FreeGamePersistManager.slots[0].nFreeBet);
     }
 }
@@ -113,23 +108,16 @@ void FreeGamePersist_ClearByGameId(GameInstanceId_t gameId)
 
 void FreeGamePersist_Save(GameInstance_t* inst)
 {
+    FreeGamePersistSlot_t* s = &g_FreeGamePersistManager.slots[0];
+
     if (!inst || inst->id == GAME_ID_INVALID) return;
 
     if (!freegame_persist_is_active(&inst->freeGameInfo)) {
+        /* 只清本游戏的快照，避免普通局把另一路未完成的免费冲掉 */
         FreeGamePersist_ClearByGameId(inst->id);
         return;
     }
 
-    int32_t idx = freegame_persist_find_slot_for_game(inst->id);
-    if (idx < 0) {
-        idx = freegame_persist_find_empty_slot();
-    }
-    if (idx < 0) {
-        QS_LOG("\r\n [GM] FreeGame persist: no empty slot for gameId=%u", (unsigned)inst->id);
-        return;
-    }
-
-    FreeGamePersistSlot_t* s = &g_FreeGamePersistManager.slots[idx];
     memset(s, 0, sizeof(FreeGamePersistSlot_t));
     freegame_persist_slot_pack(s, inst);
 }
@@ -141,12 +129,9 @@ void FreeGamePersist_TryRestore(GameInstance_t* inst)
     return;
 #else
     if (!inst || inst->id == GAME_ID_INVALID) return;
+    if (freegame_persist_find_slot_for_game(inst->id) < 0) return;
 
-    int32_t idx = freegame_persist_find_slot_for_game(inst->id);
-    if (idx < 0) return;
-
-    FreeGamePersistSlot_t* s = &g_FreeGamePersistManager.slots[idx];
-    if (s->slotMagic != FREE_GAME_PERSIST_SLOT_MAGIC) return;
+    FreeGamePersistSlot_t* s = &g_FreeGamePersistManager.slots[0];
     if (!freegame_persist_slot_is_active(s)) {
         memset(s, 0, sizeof(FreeGamePersistSlot_t));
         return;
