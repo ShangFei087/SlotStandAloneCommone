@@ -42,6 +42,7 @@ uint8_t Matrix_u_getTypeNum(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, 
 void Matrix_u_reset(Matrix_u* pMatrix); // 清空盘面并重置为输局状态
 void Matrix_u_copy(Matrix_u* pDest, Matrix_u* pSrc); // 复制整盘矩阵（含结果类型）
 void Matrix_u_insertCol(Matrix_u* pMatrix, uint8_t type, uint8_t col); // 在指定列整列写入同一图标
+void Matrix_u_insertSymbolEx(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t type, uint8_t num, uint8_t skipExisting); //随机插入 num 个指定图标,skipExisting重复或者不重复
 void Matrix_u_insertSymbol(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t type, uint8_t num); // 随机不重复位置插入 num 个指定图标
 void Matrix_u_insertScatter(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t num); // 随机插入 num 个 Scatter
 void Matrix_u_insertBonus(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t num); // 随机插入 num 个 Bonus
@@ -80,8 +81,10 @@ typedef struct {
 	// Bonus 结果
 	uint32_t nBonusBet;
 	int8_t nBonusType;
-	int8_t BlindSymbol; // 盲符号/转轮等级
-	uint16_t BonusData[GE_WheelChessMaxNum];
+	int8_t BlindSymbol;  //3993如果为1则标识普通游戏特殊奖
+	uint16_t BonusData[GE_BonusDataMaxNum]; /* 奖金格编码。3990：万位类型，千百次数，个十档位 */
+	uint8_t nChestEvt;                      /* 过程事件条数。3985 宝箱，3986 开格 */
+	uint32_t ChestEvt[GE_ChestEvtMax];      /* 3985 见 MdPackChestEvt；3986 见 PsPushEvt */
 	uint8_t nBonusIDVecSize;                // 变化后盘中奖线数量（Wild/神秘，存于 FreeIDVec[0]）
 
 	uint8_t nJPCount;                       // 本局命中的本地彩金数量（候选）
@@ -104,6 +107,10 @@ typedef struct {
 	uint8_t nTotalFreeTime;
 	int32_t nRemainFreeBet;
 	uint16_t nFreeTotalWin;
+	int32_t nMatrixBet;      /* 触发局线奖倍数，等免费结束再入账 */
+	uint8_t triggerAcked;    /* 0：触发局尚未被 20102 确认，下一次 20101 原样重发 */
+	Matrix_u triggerMxu;     /* 触发盘，未确认时原样重发 */
+	uint16_t triggerIDVec[GE_MaxIDNum]; /* 触发局中奖线 */
 } FreeGameInfo_t;
 
 // FreeGameInfo_t 初始化/重置
@@ -138,7 +145,9 @@ typedef struct {
 	/* 当 resType 为 RT_BonusWin 时，下列字段生效 */
 	int32_t nBonusBet;
 	uint8_t BlindSymbol;                   // 盲符号/转轮等级
-	uint16_t BonusData[GE_WheelChessMaxNum];   // Bonus 金额
+	uint16_t BonusData[GE_BonusDataMaxNum];   // 奖金格编码。3990 用满 40 格，其余游戏只用前 15 格
+	uint8_t nChestEvt;                      /* 过程事件条数。3985 宝箱，3986 开格 */
+	uint32_t ChestEvt[GE_ChestEvtMax];      /* 3985 见 MdPackChestEvt；3986 见 PsPushEvt */
 	uint16_t BonusPosArray[GE_MaxFreeNum][GE_WheelChessMaxNum];
 	uint8_t nBonusType;
 	uint16_t BonusIDVec[GE_MaxIDNum];      // 变化后盘中奖线（Wild/神秘）

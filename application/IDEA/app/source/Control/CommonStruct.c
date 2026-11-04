@@ -147,27 +147,48 @@ void Matrix_u_insertCol(Matrix_u* pMatrix, uint8_t type, uint8_t col)
         pMatrix->dataArray[index] = type;
     }
 }
-void Matrix_u_insertSymbol(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t type, uint8_t num)
-{
-    uint8_t dataArray[15] = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14};
-    uint8_t  PosVec[15];
-    uint8_t  PosSize = 15;
-    // 复制原始数组
-    for (uint8_t i = 0; i < PosSize; i++)
-    {
-        PosVec[i] = dataArray[i];
-    }
 
+void Matrix_u_insertSymbolEx(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t type, uint8_t num, uint8_t skipExisting)
+{
+    uint8_t PosVec[GE_WheelChessMaxNum];
+    uint8_t PosSize = 0;
+    uint8_t cells = slotgameconfig.header.wheelChessNum;
+    uint8_t i;
     uint8_t randNum = 0;
     uint8_t randPos = 0;
-    for (uint8_t i = 0; i < num; ++i)
+
+    if (pMatrix == NULL || num == 0)
     {
-        // 随机选择一个位置索引
-        randNum = JRandFrom(0, PosSize - 1);
-        // 获取实际的列位置
+        return;
+    }
+    if (cells > GE_WheelChessMaxNum)
+    {
+        cells = GE_WheelChessMaxNum;
+    }
+
+    for (i = 0; i < cells; ++i)
+    {
+        if (skipExisting && pMatrix->dataArray[i] == type)
+        {
+            continue;
+        }
+        PosVec[PosSize++] = i;
+    }
+
+    if (PosSize == 0)
+    {
+        return;
+    }
+    if (num > PosSize)
+    {
+        num = PosSize;
+    }
+
+    for (i = 0; i < num; ++i)
+    {
+        randNum = (uint8_t)JRandFrom(0, PosSize - 1);
         randPos = PosVec[randNum];
         pMatrix->dataArray[randPos] = type;
-        // 从数组中删除已使用的位置
         for (int j = randNum; j < PosSize - 1; j++)
         {
             PosVec[j] = PosVec[j + 1];
@@ -175,13 +196,18 @@ void Matrix_u_insertSymbol(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, u
         PosSize--;
     }
 }
+
+void Matrix_u_insertSymbol(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t type, uint8_t num)
+{
+    Matrix_u_insertSymbolEx(pMatrix, slotgameconfig, type, num, 0);
+}
 void Matrix_u_insertScatter(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t num)
 {
     if (pMatrix == NULL || num == 0)
     {
         return;
     }
-    Matrix_u_insertSymbol(pMatrix, slotgameconfig, slotgameconfig.header.Scatter, num);
+    Matrix_u_insertSymbolEx(pMatrix, slotgameconfig, slotgameconfig.header.Scatter, num, 1);
 }
 void Matrix_u_insertBonus(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, uint8_t num)
 {
@@ -189,7 +215,7 @@ void Matrix_u_insertBonus(Matrix_u* pMatrix, SlotGameConfig_t slotgameconfig, ui
     {
         return;
     }
-    Matrix_u_insertSymbol(pMatrix, slotgameconfig, slotgameconfig.header.Bonus, num);
+    Matrix_u_insertSymbolEx(pMatrix, slotgameconfig, slotgameconfig.header.Bonus, num, 1);
 }
 //243
 
@@ -471,10 +497,13 @@ void RoundInfo_t_Init(RoundInfo_t* obj) {
     obj->nBonusType = 0;
     obj->BlindSymbol = 0;
     obj->nBonusIDVecSize = 0;
-    for (int8_t i = 0; i < GE_WheelChessMaxNum; i++) 
+    for (int8_t i = 0; i < GE_BonusDataMaxNum; i++) 
     {
         obj->BonusData[i] = 0;
     }
+    obj->nChestEvt = 0;
+    for (int8_t i = 0; i < GE_ChestEvtMax; i++)
+        obj->ChestEvt[i] = 0;
 }
 // RoundInfo_t 重置函数
 void RoundInfo_t_Reset(RoundInfo_t* obj) {
@@ -523,10 +552,13 @@ void RoundInfo_t_Reset(RoundInfo_t* obj) {
     obj->nBonusType = 0;
     obj->BlindSymbol = 0;
     obj->nBonusIDVecSize = 0;
-    for (int8_t i = 0; i < GE_WheelChessMaxNum; i++)
+    for (int8_t i = 0; i < GE_BonusDataMaxNum; i++)
     {
         obj->BonusData[i] = 0;
     }
+    obj->nChestEvt = 0;
+    for (int8_t i = 0; i < GE_ChestEvtMax; i++)
+        obj->ChestEvt[i] = 0;
 }
 // RoundInfo_t 重置函数 除了彩金信息
 void RoundInfo_t_ResetexceptJp(RoundInfo_t* obj)
@@ -567,10 +599,13 @@ void RoundInfo_t_ResetexceptJp(RoundInfo_t* obj)
     obj->nBonusType = 0;
     obj->BlindSymbol = 0;
     obj->nBonusIDVecSize = 0;
-    for (int8_t i = 0; i < GE_WheelChessMaxNum; i++)
+    for (int8_t i = 0; i < GE_BonusDataMaxNum; i++)
     {
         obj->BonusData[i] = 0;
     }
+    obj->nChestEvt = 0;
+    for (int8_t i = 0; i < GE_ChestEvtMax; i++)
+        obj->ChestEvt[i] = 0;
 }
 // RoundInfo_t 拷贝函数
 void RoundInfo_t_Copy(RoundInfo_t* dest, const RoundInfo_t* src) {
@@ -619,9 +654,12 @@ void RoundInfo_t_Copy(RoundInfo_t* dest, const RoundInfo_t* src) {
     dest->nBonusType = src->nBonusType;
     dest->BlindSymbol = src->BlindSymbol;
     dest->nBonusIDVecSize = src->nBonusIDVecSize;
-    for (int8_t i = 0; i < GE_WheelChessMaxNum; i++) {
+    for (int8_t i = 0; i < GE_BonusDataMaxNum; i++) {
         dest->BonusData[i] = src->BonusData[i];
     }
+    dest->nChestEvt = src->nChestEvt;
+    for (int8_t i = 0; i < GE_ChestEvtMax; i++)
+        dest->ChestEvt[i] = src->ChestEvt[i];
 }
 //-------------------------------------------------------------------------------------
 
@@ -641,6 +679,10 @@ void FreeGameInfo_t_Reset(FreeGameInfo_t* obj)
 	obj->nBetVal = 0;
 	obj->nTotalFreeTime = 0;
 	obj->nFreeTotalWin = 0;
+	obj->nMatrixBet = 0;
+	obj->triggerAcked = 0;
+	Matrix_u_reset(&obj->triggerMxu);
+	memset(obj->triggerIDVec, 0, sizeof(obj->triggerIDVec));
 }
 //-------------------------------------------------------------------------------------
 
@@ -698,10 +740,13 @@ void OutResult_Init(OutResult_t* pResult)
     }
 
     // 初始化 Bonus 数据数组
-    for (int8_t i = 0; i < GE_WheelChessMaxNum; i++)
+    for (int8_t i = 0; i < GE_BonusDataMaxNum; i++)
     {
         pResult->BonusData[i] = 0;
     }
+    pResult->nChestEvt = 0;
+    for (int8_t i = 0; i < GE_ChestEvtMax; i++)
+        pResult->ChestEvt[i] = 0;
 
     for (int8_t i = 0; i < GE_MaxIDNum; i++)
     {
@@ -761,9 +806,12 @@ void OutResult_reset(OutResult_t* pResult)
     }
 
     // 重置 Bonus 数据
-    for (int8_t i = 0; i < GE_WheelChessMaxNum; i++) {
+    for (int8_t i = 0; i < GE_BonusDataMaxNum; i++) {
         pResult->BonusData[i] = 0;
     }
+    pResult->nChestEvt = 0;
+    for (int8_t i = 0; i < GE_ChestEvtMax; i++)
+        pResult->ChestEvt[i] = 0;
 
     for (int8_t i = 0; i < GE_MaxIDNum; i++)
     {

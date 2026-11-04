@@ -1,0 +1,164 @@
+【调试】
+	//debugStr内容如下{"Mode":0,"ResultType":1}
+	//Mode：0:DCM_Normal    1：DCM_PointResData
+	//ResultType:  0:RT_Lose  1:RT_Win  2:RT_FreeWin  3:RT_BonusWin  4:RT_Jackpot
+
+【普通中奖】
+{"OpenType":0,"ResultType":1,"IDVec":[403,2508],"Matrix":[3,1,8,4,2,0,6,8,5,7,2,4,8,9,1],"TotalBet":1020}
+-IDVec：万千位是线号（从 0 起），百位是连中个数，十个位是图标 ID。
+-OpenType：0 普通开奖，1 赠送。
+-ResultType：0 输，1 盈，2 免费，3 美杜莎宝藏，4 彩金。
+-Matrix：3 行 5 列共 15 格。先行从左到右，再从上到下。
+-TotalBet：本局线奖倍数。25 线。
+
+【免费游戏】
+{"OpenType":0,"ResultType":2,"IDVec":[],"Matrix":[9,3,7,0,1,0,6,10,0,10,10,6,2,10,10],"TotalFreeBet":3036,"TotalFreeTime":17,"FreeBetArray":[0,1211,0,0,15,0,0,10,200,0,0,1000,0,0,600,0,0],"TotalBet":0}
+-FreeBetArray：每一转按 Wild 扩散后的盘算出的线奖倍数。
+-TotalFreeBet：各转线奖合计。
+-Matrix：触发盘。每局原盘、扩散位置、加次格不下发。
+
+【赠送局】
+{"OpenType":1,"ResultType":0,"IDVec":[],"Matrix":[3,6,2,5,4,5,3,6,4,1,4,2,4,1,4],"TotalBet":0}
+{"OpenType":1,"ResultType":1,"IDVec":[300,1306,2403,3408,4306,5300,6300,7300,8400,9300,10300,11306,12408,13306,14408,15300,16400,17300,18400,19306,20408,21403,22306,23306,24408],"Matrix":[9,2,6,0,3,0,6,0,8,8,3,9,4,3,4],"TotalBet":1211}
+{"OpenType":1,"ResultType":0,"IDVec":[],"Matrix":[3,8,8,0,7,7,1,6,8,0,5,2,4,8,2],"TotalBet":0}
+{"OpenType":1,"ResultType":0,"IDVec":[],"Matrix":[10,5,4,7,0,0,0,3,1,7,8,0,1,4,10],"TotalBet":0}
+{"OpenType":1,"ResultType":1,"IDVec":[305],"Matrix":[7,4,3,0,5,5,5,5,2,3,2,0,6,6,4],"TotalBet":15}
+{"OpenType":1,"ResultType":0,"IDVec":[],"Matrix":[7,2,8,3,8,4,6,2,2,4,0,5,7,7,5],"TotalBet":0}
+{"OpenType":1,"ResultType":0,"IDVec":[],"Matrix":[7,1,3,5,4,4,3,5,3,9,0,4,6,7,0],"TotalBet":0}
+{"OpenType":1,"ResultType":1,"IDVec":[24304],"Matrix":[10,7,2,10,7,0,4,6,3,8,4,1,4,1,7],"TotalBet":10}
+{"OpenType":1,"ResultType":1,"IDVec":[3304,8308,9304,12308,18308,21404],"Matrix":[4,10,0,3,2,8,4,4,1,8,10,5,9,2,3],"TotalBet":200}
+{"OpenType":1,"ResultType":0,"IDVec":[],"Matrix":[10,0,2,0,10,2,10,0,8,5,2,3,2,8,2],"TotalBet":0}
+{"OpenType":1,"ResultType":0,"IDVec":[],"Matrix":[2,5,4,7,10,2,4,8,4,10,0,10,6,2,0],"TotalBet":0}
+{"OpenType":1,"ResultType":1,"IDVec":[13508],"Matrix":[0,5,1,9,1,8,8,10,4,4,3,7,6,6,9],"TotalBet":1000}
+{"OpenType":1,"ResultType":0,"IDVec":[],"Matrix":[1,4,10,2,5,6,10,6,0,3,3,5,10,1,4],"TotalBet":0}
+{"OpenType":1,"ResultType":0,"IDVec":[],"Matrix":[0,10,4,7,4,4,5,10,1,9,1,8,5,4,0],"TotalBet":0}
+{"OpenType":1,"ResultType":1,"IDVec":[3505,4404,13404,14505,21405,22404,23404,24405],"Matrix":[4,2,4,2,5,9,8,10,9,2,5,1,5,0,3],"TotalBet":600}
+{"OpenType":1,"ResultType":0,"IDVec":[],"Matrix":[0,4,4,0,5,7,7,10,8,3,6,3,6,8,3],"TotalBet":0}
+{"OpenType":1,"ResultType":0,"IDVec":[],"Matrix":[8,8,6,7,4,10,7,5,1,9,8,4,7,4,0],"TotalBet":0}
+
+【美杜莎宝藏】
+{"OpenType":0,"ResultType":3,"IDVec":[10308,24308],"Matrix":[6,1,11,1,11,11,9,8,3,4,9,7,8,11,11],"BonusBet":3301,"BonusData":[11902,11003,10008,11002,12001,11902,10803,10405,10401,11405,11601,11208,10105,10510,11603],"ChestEvt":[256803585,243653122,267667971,253592324,253535749,259164422,128106506,265459979,141673740,255427597,268198926,103535887],"TotalBet":100}
+-4 个及以上 Bonus 进入。普通宝藏只出现金奖和宝箱。
+-初始 3 次。本转落下现金奖或宝箱，剩余次数回到 3。盘面锁满或次数用完结束。超过 20 次后只扣次数，不再落子。
+-IDVec：10308、24308 都是美杜莎 3 连，每条 50，TotalBet = 100。
+-Bonus 在格子 2、4、5、13、14。只有格子 2 从触发盘留到结束。4、5、13、14 被宝箱清列后又重新锁上。第 2 列（2、7、12）没有宝箱，没有被兑付清掉。
+-BonusData：15 格，0 是空格。万位是种类，千百位是锁定轮次，十个位是档位。
+	1 现金奖。10008 = 触发盘带入，档位 8。10105 = 第 1 转落下，档位 5。
+	档位取 1 / 2 / 3 / 5 / 8 / 10。面值 = 档位 × 25。
+	宝箱给别的现金奖加过值以后，十个位仍是原档位，加值只进 BonusBet 和 ChestEvt。
+	11902 格 0，第 19 转，档位 2。
+	11003 格 1，第 10 转，档位 3，加值还留着 +2。
+	10008 格 2，触发盘带入，档位 8，加值还留着 +28。
+	11002 格 3，第 10 转，档位 2，加值还留着 +2。
+	12001 格 4，第 20 转，档位 1。
+	11902 格 5，第 19 转，档位 2。
+	10803 格 6，第 8 转，档位 3，加值还留着 +12。
+	10405 格 7，第 4 转，档位 5，加值还留着 +6。
+	10401 格 8，第 4 转，档位 1，加值还留着 +2。
+	11405 格 9，第 14 转，档位 5。
+	11601 格 10，第 16 转，档位 1。
+	11208 格 11，第 12 转，档位 8，加值还留着 +12。
+	10105 格 12，第 1 转，档位 5，加值还留着 +50。
+	10510 格 13，第 5 转，档位 10，加值还留着 +12。
+	11603 格 14，第 16 转，档位 3。
+-BonusBet：仍锁着的现金奖面值，加上宝箱中途兑付走的金额。
+	结束时 15 格都是现金奖。档位面值合计 1475，还留在格子上的加值 126，盘上面值 1601。宝箱中途兑付 1700。BonusBet = 1601 + 1700 = 3301。
+-ChestEvt：一条 int32。
+	[7:0] 轮次
+	[11:8] 宝箱格子
+	[13:12] 加值档 0 / 1 / 2，对应加 2 / 12 / 25
+	[15:14] 实际加到的格数 0～3
+	[19:16] [23:20] [27:24] 三个目标格，空目标是 15
+	256803585 = 第 1 转、格子 3、第 3 列、加 2、目标格 14 和 4。
+	243653122 = 第 2 转、格子 10、第 0 列、加 12、目标格 5、8、14。
+	267667971 = 第 3 转、格子 10、第 0 列、加 2、目标格 4。
+	253592324 = 第 4 转、格子 3、第 3 列、加 2、目标格 13 和 1。
+	253535749 = 第 5 转、格子 6、第 1 列、加 25、目标格 12 和 1。
+	259164422 = 第 6 转、格子 9、第 4 列、加 2、目标格 2 和 7。
+	128106506 = 第 10 转、格子 0、第 0 列、加 2、目标格 2、10、7。
+	265459979 = 第 11 转、格子 9、第 4 列、加 12、目标格 2 和 13。
+	141673740 = 第 12 转、格子 5、第 0 列、加 2、目标格 1、7、8。
+	255427597 = 第 13 转、格子 4、第 4 列、加 2、目标格 9 和 3。
+	268198926 = 第 14 转、格子 4、第 4 列、加 25、目标格 12。
+	103535887 = 第 15 转、格子 5、第 0 列、加 12、目标格 11、2、6。
+	宝箱本身不锁定。加值后立刻兑付并清空宝箱所在列的现金奖，彩金格不动。一转最多一个宝箱。
+
+【彩金游戏】
+{"OpenType":0,"ResultType":4,"IDVec":[],"Matrix":[11,5,2,11,6,0,3,1,4,8,11,7,2,11,4],"BonusBet":425,"BonusData":[10010,0,0,10005,0,0,0,0,0,0,30202,0,0,10002,0],"ChestEvt":[],"JPCount":1,"JPTypeArray":[2],"JPBetArray":[901],"TotalJackpotBet":901,"TotalBet":0}
+-BonusData 万位 3 表示彩金。30202 = 第 2 转落下，十个位 2 是 Mini。
+-彩金类型：0 Major，1 Minor，2 Mini。
+-彩金按 JPTypeArray 排程，落在第 1～10 转。格子面值为 0，不进 BonusBet，金额在 JPBetArray。
+-JPCount：彩金个数，最多 3。JSON 里 JPTypeArray、JPBetArray 长度等于 JPCount。
+
+//赔率。3 连、4 连、5 连。
+int gBetArray[12][4] = {
+	{0, 2, 5, 20}, //0 J
+	{0, 3, 10, 40}, //1 Q
+	{0, 5, 15, 60}, //2 K
+	{0, 7, 20, 100}, //3 A
+	{0, 10, 30, 160}, //4 蛇戒指
+	{0, 15, 40, 200}, //5 蛇鳞手镯
+	{0, 20, 60, 300}, //6 宝石项链
+	{0, 25, 80, 400}, //7 圣杯
+	{0, 50, 200, 1000}, //8 美杜莎
+	{0, 0, 0, 0}, //9 Wild
+	{0, 0, 0, 0}, //10 Scatter
+	{0, 0, 0, 0}, //11 Bonus
+};
+
+	CT_Wild = 9,				//万能牌。免费转里向上下左右扩散一格，不覆盖 Wild、Scatter、Bonus
+	CT_Scater = 10,				//任意位置 3 个及以上进免费
+	CT_Bonus = 11,				//任意位置 4 个及以上进美杜莎宝藏；本局已有本地彩金则走彩金
+	线数 = 25
+
+void OutResToSenv_3985(OutResult_t* outRes, GameInstance_t* inst, int32_t* res, GameInstanceId_t gameId)
+{
+	int32_t pos = 0;
+	int32_t i;
+	uint8_t cells = inst->gameConfig.header.wheelChessNum; // 15
+
+	res[pos++] = (int32_t)gameId;						// ret
+	res[pos++] = (int32_t)outRes->openType;				// OpenType
+	res[pos++] = (int32_t)outRes->resType;				// ResultType
+	res[pos++] = outRes->matrix.idVecSize;				// lineNum
+	res[pos++] = outRes->nMatrixBet;					// TotalBet
+	res[pos++] = cells;									// MatrixLength
+	for (i = 0; i < outRes->matrix.idVecSize && i < GE_MaxIDNum; ++i)
+		res[pos++] = outRes->IDVec[i];
+	for (i = 0; i < cells && i < GE_WheelChessMaxNum; ++i)
+		res[pos++] = outRes->matrix.dataArray[i];
+
+	if (outRes->resType == RT_FreeWin)
+	{
+		res[pos++] = outRes->nTotalFreeTime;
+		res[pos++] = outRes->nTotalFreeBet;
+		for (i = 0; i < outRes->nTotalFreeTime && i < GE_MaxFreeNum; ++i)
+			res[pos++] = outRes->FreeBetArray[i];
+	}
+
+	if (outRes->resType == RT_BonusWin)
+	{
+		res[pos++] = outRes->nBonusBet;
+		for (i = 0; i < cells && i < GE_BonusDataMaxNum; ++i)
+			res[pos++] = outRes->BonusData[i];
+		res[pos++] = outRes->nChestEvt;
+		for (i = 0; i < outRes->nChestEvt && i < GE_ChestEvtMax; ++i)
+			res[pos++] = (int32_t)outRes->ChestEvt[i];
+	}
+
+	if (outRes->resType == RT_Jackpot)
+	{
+		res[pos++] = outRes->nBonusBet;
+		for (i = 0; i < cells && i < GE_BonusDataMaxNum; ++i)
+			res[pos++] = outRes->BonusData[i];
+		res[pos++] = outRes->nChestEvt;
+		for (i = 0; i < outRes->nChestEvt && i < GE_ChestEvtMax; ++i)
+			res[pos++] = (int32_t)outRes->ChestEvt[i];
+		res[pos++] = outRes->nJPCount;
+		for (i = 0; i < GAME_Local_JP_MAX; ++i)			// 固定 3 个
+			res[pos++] = outRes->JPTypeArray[i];
+		for (i = 0; i < GAME_Local_JP_MAX; ++i)
+			res[pos++] = outRes->JPBetArray[i];
+		res[pos++] = outRes->nTotalJackpotBet;
+	}
+}

@@ -1,0 +1,161 @@
+【调试】
+	//debugStr内容如下{"Mode":0,"ResultType":1}
+	//Mode：0:DCM_Normal    1：DCM_PointResData
+	//ResultType:  0:RT_Lose  1:RT_Win  2:RT_FreeWin  3:RT_BonusWin  4:RT_Jackpot
+
+【普通中奖】
+{"OpenType":0,"ResultType":1,"IDVec":[403,2508],"Matrix":[3,1,8,4,2,0,6,8,5,7,2,4,8,9,1],"TotalBet":1020}
+-IDVec：万千位是线号（从 0 起），百位是连中个数，十个位是图标 ID。
+-OpenType：0 普通开奖，1 赠送。
+-ResultType：0 输，1 盈，2 免费，3 大奖，4 彩金。
+-Matrix：3 行 5 列共 15 格。先行从左到右，再从上到下。
+-TotalBet：本局线奖赢分。。
+
+【免费游戏】
+{"OpenType":0,"ResultType":2,"IDVec":[],"Matrix":[0,1,6,10,7,0,10,10,10,3,3,11,10,4,1],"TotalFreeBet":5498,"TotalFreeTime":23,"FreeBetArray":[215,3643,345,0,265,0,150,60,10,155,0,0,0,0,0,0,405,0,0,0,0,146,104],"TotalBet":0}
+-FreeBetArray：每一转的线奖倍数。第 2～4 列同一种普通符号满 6 个后已先变成 Wild，再算这转的线奖。
+-TotalFreeBet：各转线奖合计。
+
+【赠送局】
+{"OpenType":1,"ResultType":1,"IDVec":[303,1406,5306,7303,11303,13303,15306,16406,17303,19306],"Matrix":[6,7,9,1,1,3,3,6,0,5,2,0,1,8,2],"TotalBet":215}
+{"OpenType":1,"ResultType":1,"IDVec":[3501,4508,5506,10508,15506,21301,22508],"Matrix":[8,9,9,1,5,10,7,6,4,9,8,3,1,6,8],"TotalBet":3643}
+{"OpenType":1,"ResultType":1,"IDVec":[504,6307,8401,9302,10307,12308,13302,14308,18401,23302],"Matrix":[2,10,2,1,2,0,9,7,4,4,7,5,8,6,4],"TotalBet":345}
+{"OpenType":1,"ResultType":0,"IDVec":[],"Matrix":[1,5,4,5,5,10,8,4,6,2,0,1,3,10,5],"TotalBet":0}
+{"OpenType":1,"ResultType":1,"IDVec":[1504,5304,7305,11305,15304,16404,17305,19304],"Matrix":[4,8,9,4,4,5,0,0,6,1,8,7,3,1,5],"TotalBet":265}
+{"OpenType":1,"ResultType":0,"IDVec":[],"Matrix":[8,0,4,3,0,10,6,4,2,7,2,2,10,7,0],"TotalBet":0}
+{"OpenType":1,"ResultType":1,"IDVec":[2402,6302,8502,12302,18502,20302],"Matrix":[10,1,0,5,9,2,1,7,8,0,2,4,9,5,0],"TotalBet":150}
+{"OpenType":1,"ResultType":1,"IDVec":[2304,6304,8304,12304,18304,20304],"Matrix":[7,1,10,8,1,1,1,4,3,8,9,4,4,0,3],"TotalBet":60}
+{"OpenType":1,"ResultType":1,"IDVec":[11304],"Matrix":[5,4,4,2,6,4,7,3,5,7,0,3,1,3,0],"TotalBet":10}
+{"OpenType":1,"ResultType":1,"IDVec":[401,8404,9305,12307,13306,14307,18404],"Matrix":[5,10,6,4,0,1,9,5,1,10,10,5,7,2,10],"TotalBet":155}
+{"OpenType":1,"ResultType":0,"IDVec":[],"Matrix":[10,0,7,6,3,0,1,8,7,0,4,3,2,4,7],"TotalBet":0}
+{"OpenType":1,"ResultType":0,"IDVec":[],"Matrix":[5,10,0,0,9,4,5,3,1,2,0,8,2,0,10],"TotalBet":0}
+{"OpenType":1,"ResultType":0,"IDVec":[],"Matrix":[5,1,2,7,0,6,8,7,1,2,8,0,5,4,4],"TotalBet":0}
+{"OpenType":1,"ResultType":0,"IDVec":[],"Matrix":[1,5,10,4,6,7,8,6,6,4,1,7,10,3,1],"TotalBet":0}
+{"OpenType":1,"ResultType":0,"IDVec":[],"Matrix":[10,0,4,4,6,8,1,10,6,5,7,3,6,3,6],"TotalBet":0}
+{"OpenType":1,"ResultType":0,"IDVec":[],"Matrix":[4,10,7,5,4,0,5,2,6,9,3,8,1,10,0],"TotalBet":0}
+{"OpenType":1,"ResultType":1,"IDVec":[405,3502,4404,9502,10404,13405,14405,21302,22304,23502,24404],"Matrix":[2,3,7,6,2,5,5,9,3,3,4,2,0,7,0],"TotalBet":405}
+{"OpenType":1,"ResultType":0,"IDVec":[],"Matrix":[0,8,4,1,0,1,7,10,10,7,10,4,6,3,10],"TotalBet":0}
+{"OpenType":1,"ResultType":0,"IDVec":[],"Matrix":[0,7,5,9,8,1,3,7,6,6,10,0,1,5,1],"TotalBet":0}
+{"OpenType":1,"ResultType":0,"IDVec":[],"Matrix":[0,3,2,10,10,3,10,8,3,0,7,4,2,1,7],"TotalBet":0}
+{"OpenType":1,"ResultType":0,"IDVec":[],"Matrix":[6,8,10,6,6,10,1,0,10,1,7,6,3,10,7],"TotalBet":0}
+{"OpenType":1,"ResultType":1,"IDVec":[2503,6300,8300,12403,18300,20403],"Matrix":[5,6,10,5,8,4,4,0,3,3,9,2,3,2,9],"TotalBet":146}
+{"OpenType":1,"ResultType":1,"IDVec":[4308,11300,13300,22308],"Matrix":[10,9,2,7,8,0,5,6,5,3,8,8,4,8,9],"TotalBet":104}
+
+【Bonus游戏】
+{"OpenType":0,"ResultType":3,"IDVec":[],"Matrix":[2,7,11,1,3,3,4,1,4,6,11,4,11,11,1],"BonusBet":2075,"BonusData":[0,10610,10210,0,11002,10810,0,10705,0,11108,10105,10903,10308,10410,10502],"ChestEvt":[58114,1176578,4878,37646,4622,17153,54529,29441,20743,1111047,45831],"TotalBet":0}
+
+-BonusData：0 是没结算的格子。万位是种类，千百位是完成序号（从 1 起），十个位是档位。
+	1 现金奖。10105 = 第 1 个结算，倍数 5。10410 = 第 4 个结算，倍数 10。
+	普通档：1 / 2 / 3 / 5 / 8 / 10。升级档：8 / 10 / 15 / 20。
+	面值 = 档位 × 25。被 2 倍翻过以后，十个位仍是原档位，翻倍后的面值在 BonusBet 里。
+-BonusBet：现金奖面值之和。
+-ChestEvt：一格还在转、还没结算成奖金时记的一条过程。数组里每个数是一条，用一个 int32 的低 24 位分段存放。格子编号是盘面下标 0～14，先行从左到右，再从上到下。这一转直接出了奖金，就写进 BonusData，不再写 ChestEvt。
+	拆一个数：
+		正在转的格 = 值 & 255
+		事件       = (值 >> 8) & 15
+		目标格     = (值 >> 12) & 15
+		收集条     = (值 >> 16) & 15
+		收集进度   = (值 >> 20) & 15
+	[7:0] 正在转的那一格。
+	[11:8] 这次转出了什么。
+		1 再打开一格，这格直接是升级档。目标格是新打开的格子。
+		2 不新开格，把已经打开、还在转的某一格从普通档升成升级档。目标格是被升级的那一格。
+		3 再打开一格普通档。目标格是新打开的格子。
+		4 收集。三条分开计：0 Mini，满 3；1 Minor，满 4；2 Major，满 5。
+		5 二倍。目标格是被翻倍的那一格现金奖，面值乘 2。BonusData 里的档位不变，翻倍后的金额在 BonusBet 里。
+	[15:12] 作用到哪一格。没有目标时填 15。
+	[19:16] 收集条编号，或收满标记。只有事件 4 用这一段。
+	[23:20] 这条收集条加上这次以后累到几。只有事件 4 用这一段。
+	收集还没满：目标格是 15，[19:16] 是 0 / 1 / 2，[23:20] 是当前进度。
+	收集收满：目标格改成正在转的这一格，[19:16] 是条编号加 8（Mini 收满是 8，Minor 是 9，Major 是 10），进度是 0。这一格随后锁成对应彩金。普通宝藏开不出彩金，不会出现收满。
+	58114：58114 & 255 = 2，(58114 >> 8) & 15 = 3，(58114 >> 12) & 15 = 14。格子 2 正在转，新开了普通格 14。
+	1176578：1176578 & 255 = 2，(1176578 >> 8) & 15 = 4，(1176578 >> 12) & 15 = 15，(1176578 >> 16) & 15 = 1，(1176578 >> 20) & 15 = 1。格子 2 正在转，Minor 收到 1，没满。
+	4878：4878 & 255 = 14，(4878 >> 8) & 15 = 3，(4878 >> 12) & 15 = 1。格子 14 正在转，新开了普通格 1。
+	37646：37646 & 255 = 14，(37646 >> 8) & 15 = 3，(37646 >> 12) & 15 = 9。格子 14 正在转，新开了普通格 9。
+	4622：4622 & 255 = 14，(4622 >> 8) & 15 = 2，(4622 >> 12) & 15 = 1。格子 14 正在转，把已经打开的格子 1 升成升级档。
+	17153：17153 & 255 = 1，(17153 >> 8) & 15 = 3，(17153 >> 12) & 15 = 4。格子 1 正在转，新开了普通格 4。
+	54529：54529 & 255 = 1，(54529 >> 8) & 15 = 5，(54529 >> 12) & 15 = 13。格子 1 正在转，把格子 13 的现金奖翻倍。
+	29441：29441 & 255 = 1，(29441 >> 8) & 15 = 3，(29441 >> 12) & 15 = 7。格子 1 正在转，新开了普通格 7。
+	20743：20743 & 255 = 7，(20743 >> 8) & 15 = 1，(20743 >> 12) & 15 = 5。格子 7 正在转，新开了升级格 5。
+	1111047：1111047 & 255 = 7，(1111047 >> 8) & 15 = 4，(1111047 >> 12) & 15 = 15，(1111047 >> 16) & 15 = 0，(1111047 >> 20) & 15 = 1。格子 7 正在转，Mini 收到 1，没满。
+	45831：45831 & 255 = 7，(45831 >> 8) & 15 = 3，(45831 >> 12) & 15 = 11。格子 7 正在转，新开了普通格 11。
+
+【彩金游戏】
+{"OpenType":0,"ResultType":4,"IDVec":[],"Matrix":[11,5,2,11,6,0,3,1,4,8,11,7,2,11,4],"BonusBet":375,"BonusData":[10110,0,0,0,10305,0,0,0,0,0,30201,0,0,0,0],"ChestEvt":[],"JPCount":1,"JPTypeArray":[1],"JPBetArray":[901],"TotalJackpotBet":901,"TotalBet":0}
+-BonusData 万位 3 表示彩金。30201 = 第 2 个结算，十个位 1 是 Minor。彩金格面值为 0，不进 BonusBet。
+-彩金类型：0 Major，1 Minor，2 Mini。
+-彩金按 JPTypeArray 排进第 1～10 次结算。收集条收满且这种彩金还没落下时，当前格也会锁成这枚彩金。结束时还没落下的，改写到已有现金奖格上，完成序号保持原格的序号。
+-JPCount：彩金个数，最多 3。JSON 里 JPTypeArray、JPBetArray 长度等于 JPCount。金额在 JPBetArray。
+
+//赔率。3 连、4 连、5 连。
+int gBetArray[12][4] = {
+	{0, 2, 5, 20}, //0 J
+	{0, 3, 10, 40}, //1 Q
+	{0, 5, 15, 60}, //2 K
+	{0, 7, 20, 100}, //3 A
+	{0, 10, 30, 160}, //4 海星
+	{0, 15, 40, 200}, //5 水母
+	{0, 20, 60, 300}, //6 章鱼
+	{0, 25, 80, 400}, //7 海豚
+	{0, 50, 200, 1000}, //8 波塞冬
+	{0, 0, 0, 0}, //9 Wild
+	{0, 0, 0, 0}, //10 Scatter
+	{0, 0, 0, 0}, //11 Bonus
+};
+
+	CT_Wild = 9,				//万能牌。免费转里第 2～4 列同一种 0～8 满 6 个后，这些格子变成 Wild
+	CT_Scater = 10,				//任意位置 3 个及以上进免费
+	CT_Bonus = 11,				//任意位置 4 个及以上进深海珍宝；本局已有本地彩金则走彩金
+	线数 = 25
+
+void OutResToSenv_3986(OutResult_t* outRes, GameInstance_t* inst, int32_t* res, GameInstanceId_t gameId)
+{
+	int32_t pos = 0;
+	int32_t i;
+	uint8_t cells = inst->gameConfig.header.wheelChessNum; // 15
+
+	res[pos++] = (int32_t)gameId;						// ret
+	res[pos++] = (int32_t)outRes->openType;				// OpenType
+	res[pos++] = (int32_t)outRes->resType;				// ResultType
+	res[pos++] = outRes->matrix.idVecSize;				// lineNum
+	res[pos++] = outRes->nMatrixBet;					// TotalBet
+	res[pos++] = cells;									// MatrixLength
+	for (i = 0; i < outRes->matrix.idVecSize && i < GE_MaxIDNum; ++i)
+		res[pos++] = outRes->IDVec[i];
+	for (i = 0; i < cells && i < GE_WheelChessMaxNum; ++i)
+		res[pos++] = outRes->matrix.dataArray[i];
+
+	if (outRes->resType == RT_FreeWin)
+	{
+		res[pos++] = outRes->nTotalFreeTime;
+		res[pos++] = outRes->nTotalFreeBet;
+		for (i = 0; i < outRes->nTotalFreeTime && i < GE_MaxFreeNum; ++i)
+			res[pos++] = outRes->FreeBetArray[i];
+	}
+
+	if (outRes->resType == RT_BonusWin)
+	{
+		res[pos++] = outRes->nBonusBet;
+		for (i = 0; i < cells && i < GE_BonusDataMaxNum; ++i)
+			res[pos++] = outRes->BonusData[i];
+		res[pos++] = outRes->nChestEvt;
+		for (i = 0; i < outRes->nChestEvt && i < GE_ChestEvtMax; ++i)
+			res[pos++] = (int32_t)outRes->ChestEvt[i];
+	}
+
+	if (outRes->resType == RT_Jackpot)
+	{
+		res[pos++] = outRes->nBonusBet;
+		for (i = 0; i < cells && i < GE_BonusDataMaxNum; ++i)
+			res[pos++] = outRes->BonusData[i];
+		res[pos++] = outRes->nChestEvt;
+		for (i = 0; i < outRes->nChestEvt && i < GE_ChestEvtMax; ++i)
+			res[pos++] = (int32_t)outRes->ChestEvt[i];
+		res[pos++] = outRes->nJPCount;
+		for (i = 0; i < GAME_Local_JP_MAX; ++i)			// 固定 3 个
+			res[pos++] = outRes->JPTypeArray[i];
+		for (i = 0; i < GAME_Local_JP_MAX; ++i)
+			res[pos++] = outRes->JPBetArray[i];
+		res[pos++] = outRes->nTotalJackpotBet;
+	}
+}

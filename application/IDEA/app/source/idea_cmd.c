@@ -74,6 +74,41 @@ static void idea_decode_proc(idea_coder_decode_data* pData)
 	}
 }
 
+/* 触发局尚未被 20102 确认：用已落盘的触发盘原样组包，不重新生成。 */
+static void idea_fill_unacked_free_trigger(GameInstance_t* inst, OutResult_t* outRes)
+{
+	RoundInfo_t* ri;
+	if (!inst || !outRes) return;
+	ri = &inst->freeGameInfo.roundInfo;
+	ri->nFreeNum = inst->freeGameInfo.nTotalFreeTime;
+	OutResult_Init(outRes);
+	ApplyMatrixToOutResByRound(outRes, RT_FreeWin, ri, &inst->freeGameInfo.triggerMxu, inst->freeGameInfo.triggerIDVec, inst->id);
+	outRes->openType = OT_Normal;
+	outRes->resType = RT_FreeWin;
+	outRes->nMatrixBet = inst->freeGameInfo.nMatrixBet;
+}
+
+/* 最后一局赠送已发出、等确认：触发局线奖 + 免费总分一起入账后清数据。 */
+static void idea_settle_pending_free(uint32_t player_id)
+{
+	GameInstance_t* inst = g_CurrentGameInstance;
+	uint32_t TotalWin;
+	uint32_t matrixMul;
+	if (!inst) return;
+	if (inst->freeGameInfo.nTotalFreeTime <= 0) return;
+	if (inst->freeGameInfo.nCurFreeIdx != inst->freeGameInfo.nTotalFreeTime) return;
+
+	matrixMul = (inst->freeGameInfo.nMatrixBet > 0) ? (uint32_t)inst->freeGameInfo.nMatrixBet : 0u;
+	TotalWin = (uint32_t)inst->freeGameInfo.nBetVal
+		* (matrixMul + (uint32_t)inst->freeGameInfo.nFreeTotalWin);
+	if (TotalWin > 0)
+	{
+		player_bets_info_update(player_id, 0, TotalWin);
+	}
+	FreeGamePersist_ClearByGameId(inst->id);
+	FreeGameInfo_t_Reset(&inst->freeGameInfo);
+}
+
 /**
 *  @brief          接收到json数据对象
 *  @param[in]      pSenv 安全信封通道句柄
@@ -93,8 +128,7 @@ static void SenvReadCallback(qs_senv *pSenv, qs_json *json)
 	//游戏初始化, 用于IDEA程序做一些必要的初始化操作
 	case 20000:
 	{
-		int32_t res[6] = { 0 };
-		uint8_t pos = 0;
+		int32_t res[9] = { 0 };
 		int32_t ret = 0;
 		if (GameRegistry_InitAndRegisterDefaults())
 		{
@@ -106,7 +140,27 @@ static void SenvReadCallback(qs_senv *pSenv, qs_json *json)
 		}
 	
 		res[0] = ret;
-		//TODO
+		/* 断电续免费：回 gameId / 剩余 / 押注 / 免费总分 / 总局数 / 下一局下标 / 触发局线奖 / 触发局是否已确认 */
+		{
+			int8_t i;
+			for (i = 0; i < GAME_INSTANCE_ID_MAX; i++) 
+			{
+				GameInstance_t* inst = &g_GameManager.instances[i];
+				if (!inst->isInitialized) continue;
+				if (!freegame_persist_has_snapshot(&inst->freeGameInfo)) continue;
+				res[1] = (int32_t)inst->id; //gameId
+				res[2] = (int32_t)(inst->freeGameInfo.nTotalFreeTime - inst->freeGameInfo.nCurFreeIdx);//剩余次数
+				res[3] = (int32_t)inst->freeGameInfo.nBetVal;//押注倍数
+				res[4] = (int32_t)inst->freeGameInfo.nFreeTotalWin; //免费奖总赢
+				res[5] = (int32_t)inst->freeGameInfo.nTotalFreeTime;//总局数
+				res[6] = (int32_t)inst->freeGameInfo.nCurFreeIdx;//下一局下标 nCurFreeIdx
+				res[7] = inst->freeGameInfo.nMatrixBet; //触发局线奖倍数
+				res[8] = (int32_t)inst->freeGameInfo.triggerAcked; //0：前端应先展示触发局
+				QS_LOG("\r\n gameId:%d remainTime:%d nBetVal:%d nFreeTotalWin:%d nTotalFreeTime:%d  nCurFreeIdx:%d nMatrixBet:%d triggerAcked:%d", res[1], res[2], res[3], res[4], res[5], res[6], res[7], res[8]);
+				break;
+			}
+			
+		}
 		qs_json_DeleteItemFromObject(json, "data");
 		qs_json_AddItemToObject(json, "data", qs_json_CreateIntArray(res, sizeof(res) / sizeof(int32_t)));
 		qs_json_SetNumberValue(qs_json_GetObjectItem(json, "target"), qs_json_GetObjectItem(json, "source")->valueint);
@@ -645,37 +699,44 @@ static void SenvReadCallback(qs_senv *pSenv, qs_json *json)
 		uint32_t totalbet = pItem->Bet;//总押注
 		uint32_t betmultiple = pItem->Bet / lineNum;//下注倍数
 		//QS_LOG("\r\n Bet:%d", totalbet);
-		outres.openType = OT_Normal;
-		if (giveTime > 0)
+		/* 触发局回包未确认：原样重发，不扣押注、不重新跑算法、不推进赠送游标。 */
+		if (freegame_persist_has_snapshot(&g_CurrentGameInstance->freeGameInfo)
+			&& g_CurrentGameInstance->freeGameInfo.triggerAcked == 0)
 		{
-			outres.openType = OT_Give;
-		}
-
-		if (outres.openType == OT_Normal)
-		{
-			BOOL xret = player_bets_info_update(player_id, totalbet, 0);
-			if (xret)
-			{
-				
-			}
-		}
-
-		//调用游戏算法生成结果
-		DLL_GetGameResultById(pItem, betmultiple, &outres, &ret, gameId);
-		
-		//加分
-		if (outres.openType == OT_Normal)
-		{
-			//TotalWin = betmultiple *(outres.nMatrixBet + outres.nTotalFreeBet + outres.nBonusBet);
-			TotalWin = betmultiple *(outres.nMatrixBet + outres.nBonusBet) + outres.nTotalJackpotBet;
-			player_bets_info_update(player_id, 0, TotalWin);
+			idea_fill_unacked_free_trigger(g_CurrentGameInstance, &outres);
 		}
 		else
 		{
-			//免费最后一局才加免费总得分
-			if (g_CurrentGameInstance->freeGameInfo.nTotalFreeTime == g_CurrentGameInstance->freeGameInfo.nCurFreeIdx)
+			if (giveTime == 0)
 			{
-				TotalWin = betmultiple * g_CurrentGameInstance->freeGameInfo.nFreeTotalWin;
+				idea_settle_pending_free(player_id);
+			}
+			outres.openType = OT_Normal;
+			if (giveTime > 0)
+			{
+				outres.openType = OT_Give;
+			}
+
+			if (outres.openType == OT_Normal)
+			{
+				//更新总玩
+				player_bets_info_update(player_id, totalbet, 0);
+			}
+
+			//调用游戏算法生成结果
+			DLL_GetGameResultById(pItem, betmultiple, &outres, &ret, gameId);
+
+			//加分（免费触发局线奖 + 免费总分等免费结束确认后再入账）
+			if (outres.openType == OT_Normal)
+			{
+				if (outres.resType == RT_FreeWin)
+				{
+					TotalWin = betmultiple * outres.nBonusBet + outres.nTotalJackpotBet;
+				}
+				else
+				{
+					TotalWin = betmultiple *(outres.nMatrixBet + outres.nBonusBet) + outres.nTotalJackpotBet;
+				}
 				player_bets_info_update(player_id, 0, TotalWin);
 			}
 		}
@@ -700,6 +761,13 @@ static void SenvReadCallback(qs_senv *pSenv, qs_json *json)
 		{
 			JackpotOnlineInfo_t_Reset(&g_GameManager.jackpotOnlineInfo);
 			player_data_item* pItem = player_statistics(idx);
+			/* 滚轮停止即确认触发局。未确认时下一次 20101 仍重发触发局。 */
+			if (g_CurrentGameInstance&& freegame_persist_has_snapshot(&g_CurrentGameInstance->freeGameInfo)&& g_CurrentGameInstance->freeGameInfo.triggerAcked == 0)
+			{
+				g_CurrentGameInstance->freeGameInfo.triggerAcked = 1;
+				FreeGamePersist_Save(g_CurrentGameInstance);
+			}
+			idea_settle_pending_free(idx);
 			res[0] = 0;
 			res[1] = pItem->Credit;
 		}
@@ -725,7 +793,7 @@ static void SenvReadCallback(qs_senv *pSenv, qs_json *json)
 		size_t JsonArraySize = qs_json_GetArraySize(pJsonArray);
 		int32_t res[2] = { 0 };
 
-		if (JsonArraySize == 2) {
+		if (JsonArraySize >= 2) {
 			uint32_t gameid = (uint32_t)qs_json_GetArrayItem(pJsonArray, 0)->valueint;
 			//初始化调试模式
 			DebugControlMode_t dcm;
@@ -736,7 +804,16 @@ static void SenvReadCallback(qs_senv *pSenv, qs_json *json)
 			{
 				res[0] = gameid;
 				res[1] = 0;
-				//QS_LOG("\r\n 切换游戏成功:%d", gameid);
+				/* data[1]=lastAck：前端已完整收到的赠送下标，-1 表示未确认过。长度>=3 才同步，兼容旧主机只发 2 项。 */
+				if (JsonArraySize >= 3)
+				{
+					int32_t lastAck = qs_json_GetArrayItem(pJsonArray, 1)->valueint;
+					FreeGamePersist_SyncLastAck(g_CurrentGameInstance, lastAck);
+					if (g_CurrentGameInstance)
+					{
+						res[1] = (int32_t)g_CurrentGameInstance->freeGameInfo.nCurFreeIdx;
+					}
+				}
 			}
 		}
 		else {
@@ -753,7 +830,7 @@ static void SenvReadCallback(qs_senv *pSenv, qs_json *json)
 	//获取显示值彩金
 	case 20201:
 	{
-		QS_LOG("\r\n [20201] enter");
+		//QS_LOG("\r\n [20201] enter");
 		qs_json* pJsonArray = qs_json_GetObjectItem(json, "data");
 		size_t JsonArraySize = qs_json_GetArraySize(pJsonArray);
 		int32_t res[4] = { 0 }; 
@@ -763,7 +840,7 @@ static void SenvReadCallback(qs_senv *pSenv, qs_json *json)
 		{
 			res[pos++] = Lottery_GetShowValue(&gLotteryManager.mLotterys[i]);
 		}
-		QS_LOG("\r\n [20201] before write");
+		//QS_LOG("\r\n [20201] before write");
 		//TODO
 		qs_json_DeleteItemFromObject(json, "data");
 		qs_json_AddItemToObject(json, "data", qs_json_CreateIntArray(res, sizeof(res) / sizeof(int32_t)));

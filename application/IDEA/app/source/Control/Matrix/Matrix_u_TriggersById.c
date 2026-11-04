@@ -17,6 +17,14 @@ int32_t computerMatrixById(Matrix_u* pMatrix, uint16_t* idVec, SlotGameConfig_t*
     return nLocalWinBet;
 }
 //--------------------------------------------公共--------------------------------------------//
+static uint8_t LineStops(SlotGameConfig_t* gameConfig, uint8_t chess)
+{
+    if (gameConfig == NULL) return 0;
+    if (chess == gameConfig->header.Wild) return 0;
+    if (chess >= gameConfig->header.ChessNorTypeNum) return 1;
+    return 0;
+}
+
 uint8_t checkOnLine_Defaults(Matrix_u* matrix, uint8_t lineIdx, CheckOnLineResult_t* clr, SlotGameConfig_t* gameConfig) {
     uint8_t nCheckIndex = 0;            // 当前检查下标（保留字段）
     int8_t nFirstAvailChessIndex = -1;  // 第一枚有效普通图标的位置（非 Wild/Bonus/Scatter）
@@ -82,7 +90,7 @@ uint8_t checkOnLine_Defaults(Matrix_u* matrix, uint8_t lineIdx, CheckOnLineResul
     }
 
     // 第一枚有效图标是 Bonus/Scatter，不参与线奖判定
-    if (nFirstAvailChessType == gameConfig->header.Scatter || nFirstAvailChessType == gameConfig->header.Bonus)
+    if (LineStops(gameConfig, nFirstAvailChessType))
     {
         // 仅处理前缀 Wild 的情况
         if (nConWildNum >= 3)
@@ -109,7 +117,7 @@ uint8_t checkOnLine_Defaults(Matrix_u* matrix, uint8_t lineIdx, CheckOnLineResul
     int8_t j = 1;
     for (j = 1; j < 5; j++)
     {
-        if (clr->chessTypeVec[j] == gameConfig->header.Scatter || clr->chessTypeVec[j] == gameConfig->header.Bonus)  break;
+        if (LineStops(gameConfig, clr->chessTypeVec[j])) break;
         if (clr->chessTypeVec[j] == nFirstAvailChessType || clr->chessTypeVec[j] == gameConfig->header.Wild)
         {
             continue;
@@ -266,12 +274,8 @@ void MatrixApplyTriggers_Default(Matrix_u* pMatrix, SlotGameConfig_t* gameConfig
         pMatrix->resultType = RT_BonusWin;
     }
 }
-//--------------------------------------------解耦--------------------------------------------//
-void MatrixApplyTriggers_1700(Matrix_u* pMatrix, SlotGameConfig_t* gameConfig, uint32_t gameId, uint32_t* pLocalWinBet, RoundInfo_t* info);
-//--------------------------------------------动物类--------------------------------------------//
-void MatrixApplyTriggers_3995(Matrix_u* pMatrix, SlotGameConfig_t* gameConfig, uint32_t gameId, uint32_t* pLocalWinBet, RoundInfo_t* info);
-void MatrixApplyTriggers_3994(Matrix_u* pMatrix, SlotGameConfig_t* gameConfig, uint32_t gameId, uint32_t* pLocalWinBet, RoundInfo_t* info);
-void MatrixApplyTriggers_3993(Matrix_u* pMatrix, SlotGameConfig_t* gameConfig, uint32_t gameId, uint32_t* pLocalWinBet, RoundInfo_t* info);
+void MatrixApplyTriggers_3985(Matrix_u* pMatrix, SlotGameConfig_t* gameConfig, uint32_t gameId, uint32_t* pLocalWinBet, RoundInfo_t* info);
+void MatrixApplyTriggers_3986(Matrix_u* pMatrix, SlotGameConfig_t* gameConfig, uint32_t gameId, uint32_t* pLocalWinBet, RoundInfo_t* info);
 
 typedef struct
 {
@@ -323,23 +327,17 @@ void MatrixTriggerOps_t_InitDefaults(void)
     memset(gReg, 0, sizeof(gReg));
     gRegCount = 0;
 
-    MatrixTriggerOps_t ops3995 = { 0 };
-    ops3995.applyTriggers = MatrixApplyTriggers_3995;
-    ops3995.checkOnLine = checkOnLine_Defaults;
-    ops3995.computeLineWin = computeLineWins_Defaults;
-    (void)MatrixTrigger_Register(3995, &ops3995);
+    MatrixTriggerOps_t ops3985 = { 0 };
+    ops3985.applyTriggers = MatrixApplyTriggers_3985;
+    ops3985.checkOnLine = checkOnLine_Defaults;
+    ops3985.computeLineWin = computeLineWins_Defaults;
+    (void)MatrixTrigger_Register(3985, &ops3985);
 
-	MatrixTriggerOps_t ops3994 = { 0 };
-    ops3994.applyTriggers = MatrixApplyTriggers_3994;
-    ops3994.checkOnLine = checkOnLine_Defaults;
-    ops3994.computeLineWin = computeLineWins_Defaults;
-	(void)MatrixTrigger_Register(3994, &ops3994);
-
-    MatrixTriggerOps_t ops3993 = { 0 };
-    ops3993.applyTriggers = MatrixApplyTriggers_3993;
-    ops3993.checkOnLine = checkOnLine_Defaults;
-    ops3993.computeLineWin = computeLineWins_Defaults;
-    (void)MatrixTrigger_Register(3993, &ops3993);
+    MatrixTriggerOps_t ops3986 = { 0 };
+    ops3986.applyTriggers = MatrixApplyTriggers_3986;
+    ops3986.checkOnLine = checkOnLine_Defaults;
+    ops3986.computeLineWin = computeLineWins_Defaults;
+    (void)MatrixTrigger_Register(3986, &ops3986);
 }
 
 
