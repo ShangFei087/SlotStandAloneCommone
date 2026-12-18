@@ -194,12 +194,16 @@
     <ClCompile Include="..\..\source\Control\FreeGamePersistManager.c" />
     <ClCompile Include="..\..\source\Control\GenerationResult\GameResultRegistry.c" />
     <ClCompile Include="..\..\source\Control\GenerationResult\GameResult_3985.c" />
+    <ClCompile Include="..\..\source\Control\GenerationResult\GameResult_3984.c" />
     <ClCompile Include="..\..\source\Control\GenerationResult\GameResult_3986.c" />
+    <ClCompile Include="..\..\source\Control\GenerationResult\GameResult_3980.c" />
     <ClCompile Include="..\..\source\Control\Lottery.c" />
     <ClCompile Include="..\..\source\Control\LotteryManager.c" />
     <ClCompile Include="..\..\source\Control\LotteryPersistManager.c" />
     <ClCompile Include="..\..\source\Control\Matrix\MatrixApplyTriggers_3985.c" />
+    <ClCompile Include="..\..\source\Control\Matrix\MatrixApplyTriggers_3984.c" />
     <ClCompile Include="..\..\source\Control\Matrix\MatrixApplyTriggers_3986.c" />
+    <ClCompile Include="..\..\source\Control\Matrix\MatrixApplyTriggers_3980.c" />
     <ClCompile Include="..\..\source\Control\Matrix\Matrix_u_TriggersById.c" />
     <ClCompile Include="..\..\source\Control\NatureAlg.c" />
     <ClCompile Include="..\..\source\Control\RtpConfig.c" />

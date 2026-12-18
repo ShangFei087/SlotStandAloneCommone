@@ -678,6 +678,26 @@ void GameResult_3986_ApplyMatrixToOutResByRound(OutResult_t* pRes, int8_t resTyp
 void GameResult_3986_ApplyMatrixToOutResForFree(OutResult_t* pRes, RoundInfo_t* info, int8_t freeIdx);
 int8_t* OutResToJson_3986(OutResult_t* outRes, GameInstance_t* inst);
 void OutResToSenv_3986(OutResult_t* outRes, GameInstance_t* inst, int32_t* res, GameInstanceId_t gameId);
+void GameResult_3984_GenNormal(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int32_t betVal, int32_t* matrixBet, uint16_t* idVec, GameInstanceId_t gameId);
+void GameResult_3984_GenFree(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* freeMxu, GameInstanceId_t gameId);
+void GameResult_3984_GenBonus(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* bonusMxu, GameInstanceId_t gameId);
+void GameResult_3984_GenJackpot(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* jackpotMxu, GameInstanceId_t gameId);
+void GameResult_3984_GenLose(GameInstance_t* inst, Matrix_u* loseMxu, uint16_t* idVec, GameInstanceId_t gameId);
+void GameResult_3984_ApplyDebugMode(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int32_t betVal, int32_t* matrixBet, uint16_t* idVec, GameInstanceId_t gameId);
+void GameResult_3984_ApplyMatrixToOutResByRound(OutResult_t* pRes, int8_t resType, RoundInfo_t* info, Matrix_u* Mxu, uint16_t* idVec);
+void GameResult_3984_ApplyMatrixToOutResForFree(OutResult_t* pRes, RoundInfo_t* info, int8_t freeIdx);
+int8_t* OutResToJson_3984(OutResult_t* outRes, GameInstance_t* inst);
+void OutResToSenv_3984(OutResult_t* outRes, GameInstance_t* inst, int32_t* res, GameInstanceId_t gameId);
+void GameResult_3980_GenNormal(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int32_t betVal, int32_t* matrixBet, uint16_t* idVec, GameInstanceId_t gameId);
+void GameResult_3980_GenFree(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* freeMxu, GameInstanceId_t gameId);
+void GameResult_3980_GenBonus(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* bonusMxu, GameInstanceId_t gameId);
+void GameResult_3980_GenJackpot(RoundInfo_t* info, int32_t betVal, GameInstance_t* inst, Matrix_u* jackpotMxu, GameInstanceId_t gameId);
+void GameResult_3980_GenLose(GameInstance_t* inst, Matrix_u* loseMxu, uint16_t* idVec, GameInstanceId_t gameId);
+void GameResult_3980_ApplyDebugMode(RoundInfo_t* info, GameInstance_t* inst, Matrix_u* mxu, int32_t betVal, int32_t* matrixBet, uint16_t* idVec, GameInstanceId_t gameId);
+void GameResult_3980_ApplyMatrixToOutResByRound(OutResult_t* pRes, int8_t resType, RoundInfo_t* info, Matrix_u* Mxu, uint16_t* idVec);
+void GameResult_3980_ApplyMatrixToOutResForFree(OutResult_t* pRes, RoundInfo_t* info, int8_t freeIdx);
+int8_t* OutResToJson_3980(OutResult_t* outRes, GameInstance_t* inst);
+void OutResToSenv_3980(OutResult_t* outRes, GameInstance_t* inst, int32_t* res, GameInstanceId_t gameId);
 
 static void CnStyle_FillOps(GameResultOps_t* ops, GenNormalFn genNormal, GenFreeFn genFree, GenBonusFn genBonus, GenLoseFn genLose, ApplyDebugModeFn applyDebug)
 {
@@ -721,5 +741,21 @@ void GameResultRegistry_InitDefaults(void)
 	ops.outResJson = OutResToJson_3986;
 	ops.outResSenv = OutResToSenv_3986;
 	(void)GameResultRegistry_Register(3986, &ops);
+
+	CnStyle_FillOps(&ops, GameResult_3984_GenNormal, GameResult_3984_GenFree, GameResult_3984_GenBonus, GameResult_3984_GenLose, GameResult_3984_ApplyDebugMode);
+	ops.genJackpot = GameResult_3984_GenJackpot;
+	ops.applyRound = GameResult_3984_ApplyMatrixToOutResByRound;
+	ops.applyFree = GameResult_3984_ApplyMatrixToOutResForFree;
+	ops.outResJson = OutResToJson_3984;
+	ops.outResSenv = OutResToSenv_3984;
+	(void)GameResultRegistry_Register(3984, &ops);
+
+	CnStyle_FillOps(&ops, GameResult_3980_GenNormal, GameResult_3980_GenFree, GameResult_3980_GenBonus, GameResult_3980_GenLose, GameResult_3980_ApplyDebugMode);
+	ops.genJackpot = GameResult_3980_GenJackpot;
+	ops.applyRound = GameResult_3980_ApplyMatrixToOutResByRound;
+	ops.applyFree = GameResult_3980_ApplyMatrixToOutResForFree;
+	ops.outResJson = OutResToJson_3980;
+	ops.outResSenv = OutResToSenv_3980;
+	(void)GameResultRegistry_Register(3980, &ops);
 }
 

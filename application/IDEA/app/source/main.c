@@ -93,8 +93,8 @@ int32_t main(int32_t argc, char *argv[])
     DebugControlMode_Init(&debugMode);
 	//debugMode.resType = RT_Win;
 	//debugMode.resType = RT_Lose;
-	debugMode.resType = RT_FreeWin;
-	//debugMode.resType = RT_BonusWin;
+	//debugMode.resType = RT_FreeWin;
+	debugMode.resType = RT_BonusWin;
     //debugMode.resType = RT_Jackpot;
     //debugMode.jpType = JT_Mini;
     //debugMode.bonusType =0;
@@ -125,9 +125,9 @@ int32_t main(int32_t argc, char *argv[])
     OutResult_Init(&outres);
     uint32_t totalTime = 0; // 每台机子的总玩次数
 	//切换游戏
-    if (DLL_GameSwitch(3985))
+    if (DLL_GameSwitch(3984))
     {
-        gameId = 3985;
+        gameId = 3984;
     }
 
     if (gameId == GAME_ID_INVALID) 

@@ -274,6 +274,8 @@ void MatrixApplyTriggers_Default(Matrix_u* pMatrix, SlotGameConfig_t* gameConfig
         pMatrix->resultType = RT_BonusWin;
     }
 }
+void MatrixApplyTriggers_3984(Matrix_u* pMatrix, SlotGameConfig_t* gameConfig, uint32_t gameId, uint32_t* pLocalWinBet, RoundInfo_t* info);
+void MatrixApplyTriggers_3980(Matrix_u* pMatrix, SlotGameConfig_t* gameConfig, uint32_t gameId, uint32_t* pLocalWinBet, RoundInfo_t* info);
 void MatrixApplyTriggers_3985(Matrix_u* pMatrix, SlotGameConfig_t* gameConfig, uint32_t gameId, uint32_t* pLocalWinBet, RoundInfo_t* info);
 void MatrixApplyTriggers_3986(Matrix_u* pMatrix, SlotGameConfig_t* gameConfig, uint32_t gameId, uint32_t* pLocalWinBet, RoundInfo_t* info);
 
@@ -338,6 +340,18 @@ void MatrixTriggerOps_t_InitDefaults(void)
     ops3986.checkOnLine = checkOnLine_Defaults;
     ops3986.computeLineWin = computeLineWins_Defaults;
     (void)MatrixTrigger_Register(3986, &ops3986);
+
+    MatrixTriggerOps_t ops3984 = { 0 };
+    ops3984.applyTriggers = MatrixApplyTriggers_3984;
+    ops3984.checkOnLine = checkOnLine_Defaults;
+    ops3984.computeLineWin = computeLineWins_Defaults;
+    (void)MatrixTrigger_Register(3984, &ops3984);
+
+    MatrixTriggerOps_t ops3980 = { 0 };
+    ops3980.applyTriggers = MatrixApplyTriggers_3980;
+    ops3980.checkOnLine = checkOnLine_Defaults;
+    ops3980.computeLineWin = computeLineWins_Defaults;
+    (void)MatrixTrigger_Register(3980, &ops3980);
 }
 
 

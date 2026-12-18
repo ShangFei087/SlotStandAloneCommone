@@ -64,12 +64,19 @@ static void FillHeader(SlotGameConfig_t* cfg, uint8_t slot, uint8_t chessType, u
 void GameConfigRegistry_InitDefaults()
 {
     SlotGameConfig_t tempConfig;
-
     FillHeader(&tempConfig, 0, 12, 9, 25, 40, 9, 10, 11, 0, 1);
     if (!RegisterGameWithConfig("MeiDuShaBaoZang_3985", 3985, &tempConfig))
         return;
 
     FillHeader(&tempConfig, 1, 12, 9, 25, 25, 9, 10, 11, 2, 3);
     if (!RegisterGameWithConfig("BoSaiDong_3986", 3986, &tempConfig))
+        return;
+
+    FillHeader(&tempConfig, 2, 12, 9, 25, 10, 9, 10, 11, 4, 5);
+    if (!RegisterGameWithConfig("LeiShenSuoEr_3984", 3984, &tempConfig))
+        return;
+
+    FillHeader(&tempConfig, 3, 15, 9, 25, 25, 9, 10, 11, 6, 7);
+    if (!RegisterGameWithConfig("ZhouSi_3980", 3980, &tempConfig))
         return;
 }
